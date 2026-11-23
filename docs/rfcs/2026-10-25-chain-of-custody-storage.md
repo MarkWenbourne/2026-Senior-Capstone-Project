@@ -1,96 +1,114 @@
-# RFC: Chain-of-Custody Record Storage for Hazard Track
+# RFC: Chain-of-Custody Record Storage for HazardTrack
 
 | Field | Value |
 | --- | --- |
 | Author | Mark Wenbourne |
-| Date | 2026-10-25 |
+| Date | 2026-11-20 |
 | Status | Proposed |
 | Decision Date | TBD |
-| Deciders | TBD — team and project partner, as appropriate |
+| Deciders | HazardTrack development team and project partner, as appropriate |
 | Superseded By | N/A |
 
 ## Problem and Context
 
-Hazard Track is being expanded to support radioactive-waste pickup requests, container identification and lifecycle tracking, and cost analysis. One requirement is a chain-of-custody history for hazardous and radioactive waste containers. EH&S staff need to know a container's current status and be able to reconstruct how it moved through stages such as issued, filled, picked up, processed, stored, and shipped. A status shown on a dashboard is useful, but it does not by itself answer who changed that status, when, or why.
+HazardTrack is a waste-management application being expanded by OSU software engineering capstone team for Environmental Health and Safety (EH&S). Planned features include radiological pickup requests, labeling, and container tracking. EH&S needs to know each container's current status and reconstruct custody changes through stages such as issued, filled, picked up, processed, stored, and shipped. A dashboard showing only the latest status cannot establish who made a change, when it happened, or why.
 
-The team must decide how the application will store current container state and historical transitions. This decision affects the database schema, application update logic, reporting, and the reliability of later investigations. Once real records accumulate, changing the storage model may require migrations, backfilling missing history, and changing code that reads or writes container data. Information never recorded cannot reliably be reconstructed later.
+This RFC decides how to store current container state and historical custody transitions. The choice affects database schema, update logic, audit retrieval, and future migrations. Once real containers are processed, changing the storage model may require rewriting application code and migrating records; transitions never recorded cannot reliably be recovered later.
 
-The team has not yet received last year's Hazard Track codebase because IT has been working on an issue with it. A meeting to provide access is expected soon. We therefore do not know the inherited database technology, whether custody events are already recorded, or what integrations depend on existing tables. We should frame a preferred approach now, but not commit to a migration until we inspect the system and confirm operational requirements with the project partner.
+When the first draft was written, the team lacked access to the inherited codebase. Access has since been granted through Azure DevOps. Inspection shows a Node.js/Express backend, Microsoft SQL Server, and Knex migrations. The existing `Request` table stores current request status, and `Database.UpdateTicketStatus()` changes that status directly. The reviewed baseline schema contains no dedicated individual-container custody-history table. Request statuses such as Open, Completed, and Rejected are not equivalent to a container's physical lifecycle.
 
-If the team does nothing, it may be possible to continue with the inherited tracking design temporarily. That could be the least disruptive choice if the existing system already preserves a sufficient custody history. If it does not, however, implementing new status changes without a history plan could produce records that are incomplete for audits and incident reconstruction. This RFC is intended to guide a decision before those workflows are built.
+The partner has confirmed eight radiological container *types*, but the number of physical containers and transition frequency remain unknown. The distinction matters: eight selectable types do not imply only eight records to track. A single type may represent many containers over time. Each physical container therefore needs a persistent identifier that remains stable as its status and location change. The team needs a history strategy before implementing lifecycle updates. Otherwise, new workflows could create permanent gaps in audit records.
 
 ## Options
 
 ### Option A: Current-State Storage Only
 
-Maintain one current record per container, with fields such as status, location, and last-updated timestamp. Each transition overwrites those fields. This is straightforward to query and likely requires minimal new storage and application logic. It could be appropriate if an existing, independently verified audit mechanism already captures all required custody details, or if the feature is only a short-lived prototype using sample data.
+Keep one record per container with its latest status, location, and update timestamp. Each transition overwrites the prior values. This is simple, inexpensive to store, and efficient for dashboards; it resembles the existing request-status approach.
 
-The cost is lost history if no separate audit mechanism exists. A row showing `Stored` cannot by itself explain when a container was picked up, which user handled it, or whether an unexpected transition occurred. Adding history later would not recover past transitions that were never recorded. Therefore, current-state-only storage is not sufficient as a final design unless another system supplies reliable custody records.
+Its weakness is lost history. A container marked Stored would not reveal who picked it up or when. This option is reasonable for a short-lived prototype with synthetic data, or if an independently verified system already captures every required custody event. Without that external history, it cannot meet the final requirement.
 
-### Option B: Append-Only Events as the Source of Truth
+### Option B: Event Sourcing
 
-Write a new event for each container transition, including the container identifier, event type, previous and new state, actor, timestamp, and relevant location or notes. Determine current status from the event sequence or a derived projection. This resembles event sourcing: changes are represented as events, allowing a past state to be reconstructed from recorded changes [1]. It is attractive when detailed histories, replay, and multiple downstream views are central requirements.
+Record each transition as an authoritative event containing container ID, event type, actor, timestamp, previous and new status, and relevant context. Current status is reconstructed from events or maintained as a projection. Fowler describes this approach as representing changes through stored events [1]. It supports historical reconstruction and multiple downstream views.
 
-The costs are greater design and operational complexity. The team must handle event ordering, concurrency, duplicate requests, corrections, projection rebuilding, and schema evolution. Reading current state may require a maintained projection for acceptable performance. This option would be appropriate if the inherited architecture already uses event sourcing, or if several consumers must reliably derive different views from the same event stream.
+Costs include event ordering, concurrent writes, duplicate detection, correction policies, schema evolution, and projection maintenance. It would be appropriate if HazardTrack already used event sourcing or several systems needed independent views of one event stream. The reviewed backend does not demonstrate that architecture, so adopting it would be a significant redesign.
 
 ### Option C: Hybrid Current State and Append-Only History
 
-Keep a current-state container record for efficient operational queries and a separate history table containing every meaningful custody transition. On a successful transition, the application updates the current record and inserts one history entry in a single database transaction. The history records the actor, timestamp, old and new status, and relevant custody details. The current-state table supports dashboards; the history supports audit review and incident reconstruction.
+Maintain a current-state container record alongside a separate history table. Each successful custody transition updates current state and inserts one history entry in the same SQL Server transaction. Entries identify the container, actor, timestamp, previous and new status, and relevant location or notes.
 
-This approach offers simpler current-state queries than replaying an event stream, while retaining an explicit history. Its main cost is maintaining consistency between two representations. A partial write could leave the current status without a matching event, or vice versa, unless transaction boundaries and error handling are correct. This option is appropriate if the existing database supports transactions and the team needs both fast current-state lookup and reliable historical records without adopting full event sourcing.
+This preserves fast operational lookups and supports ordered audit retrieval without replaying an event stream. SQL Server transactions can commit or roll back related operations together [2]. The main cost is keeping current state and history consistent, including when concurrent updates or non-application database changes occur. This option fits a conventional relational system needing both dashboards and trustworthy history. It also supports a clear boundary between a pickup request and a physical container: multiple containers could be associated with one request without collapsing their individual histories into one request-level status. The precise relationship still requires schema design and partner confirmation.
 
 ### Option D: Do Nothing for Now
 
-Leave the inherited storage model unchanged while the team obtains the codebase, inventories its behavior, and asks the project partner what records are required. This avoids an unnecessary redesign if the existing implementation already meets the requirements. It also preserves time for inspecting dependencies before changing data structures.
+Keep the inherited design unchanged while confirming requirements and dependencies. This was justified before codebase access because an unknown existing audit mechanism might have made redesign unnecessary. It also avoids premature migrations.
 
-The cost arrives when new container-tracking features are implemented without a confirmed history strategy: missing fields, inconsistent transition logic, or records that cannot be reconstructed later. Do nothing is reasonable **only as a time-boxed discovery step**, not as an indefinite substitute for a decision. The team should revisit it immediately after gaining code access and completing an initial schema and workflow review.
+Now that the codebase has been inspected, postponement carries greater risk: lifecycle features could be built without recording transitions. It remains reasonable only as time-boxed discovery. I should initiate a decision review within seven days of final submission; if partner input is unavailable, the team should document questions and set a new deadline before implementing custody transitions.
+
+### Option E: Database-Level Audit Triggers
+
+Use SQL Server triggers to insert history records when tracked status fields change. Unlike application-only logging, triggers can capture qualifying updates made through other database clients [3]. This is valuable if administrative scripts or multiple applications modify the same records.
+
+However, triggers hide some behavior from application code, complicate debugging, and may not know which technician initiated a change. A database login is not necessarily the responsible human actor. For example, multiple technicians might use an application that connects through one service account. The trigger would need trustworthy session context or another mechanism to associate the change with the correct technician, and that context would need its own validation. Triggers also record changes without automatically determining whether they were authorized. This option is appropriate where database-level change capture is essential; it could supplement Option C rather than replace it.
 
 ## Analysis
 
-**Performance.** Option A provides direct current-state lookups with few writes. Option B can retain rich event histories but may need projections to avoid rebuilding current state from many events; event-sourcing literature identifies derived state as a common implementation concern [1]. Option C adds a history insert to each status change but preserves direct queries for current status. For Hazard Track, the number of containers, update frequency, and dashboard latency targets are not yet known, so no option can honestly be declared fastest in practice. A representative prototype should measure update latency and current-status and history-query response times before a final commitment.
+**Performance.** Option A performs minimal work per update. Option B may need projections for responsive current-state queries. Option C adds a history insert while retaining direct status lookups. Option E adds trigger execution. HazardTrack needs responsive technician views, but container counts and update rates are unknown. Representative tests—not assumptions—must determine whether transition and history-query latency is acceptable.
 
-**Complexity and maintainability.** Option A is simplest initially, but only if custody history is provided elsewhere. Option B requires event semantics, ordering, projections, and correction policies that may be excessive for this expansion. Option C uses familiar relational patterns but demands careful transaction design. Database transactions can group related changes so they succeed or fail together, a useful property for synchronizing status and history [2]. The inherited stack may alter this comparison: an existing event-based implementation would make Option B less costly, while an established relational schema may favor Option C.
+**Complexity and maintainability.** Option A is easiest but loses essential information unless another audit mechanism exists. Option B offers flexibility at the cost of event semantics and projection management. Option C fits the existing relational database and can centralize transitions in a service. That aligns with the maintainers' requested refactor into routes, controllers, and services. Option E protects additional write paths but places important behavior in database triggers, increasing the knowledge needed to maintain the system.
 
-**Security and auditability.** Audit records should support accountability and be protected against unauthorized access or modification. NIST's log-management guidance discusses protecting, reviewing, and retaining log data as part of a sound logging program [3]. Option A alone cannot provide a complete history of transitions. Options B and C can preserve such history, but an `append-only` application convention does not make data tamper-proof. The team must still define permissions, correction procedures, backups, retention, and access to sensitive operational information. Whether specific regulatory recordkeeping requirements apply must be confirmed with Radiation Safety and the project partner; this RFC does not claim that any storage design alone establishes ORDEQ, OHA, or NRC compliance.
+**Integrity and concurrency.** Option C must update status and insert history atomically. A failure during either operation must roll back both. Concurrent technicians must not silently overwrite each other's transitions; conditional updates, suitable isolation, or another verified concurrency mechanism is needed. Direct database edits present a separate problem. Option E could record them, while permissions could instead prohibit them. Recording an unauthorized transition is not equivalent to preventing it.
 
-**Cost and change risk.** Option A uses the least additional storage but risks costly retrofitting if history becomes mandatory after deployment. Option B may require more infrastructure or engineering effort, especially if the current system is not event-based. Option C duplicates some state but likely has manageable storage requirements for a campus-scale workflow; this is a hypothesis, not a measured fact. Option D avoids immediate changes but risks delaying dependent work. The greatest unknown is compatibility with the codebase still held by IT. That uncertainty is a reason to defer irreversible migration, not a reason to ignore the decision.
+**Security and auditability.** Each history entry needs enough context to support accountability. NIST recommends protecting and maintaining logs used for investigation [4]. “Append-only” application logic does not make records tamper-proof. Ordinary application credentials should lack permission to update or delete history; corrections should add explanatory entries. Privileged administrators may still be able to alter records, so stronger audit or export controls should be considered if the partner requires tamper evidence. Retention and access policies require partner approval.
 
-**Provisional assessment.** Option C best fits the stated need for a live dashboard plus historical custody records, assuming a transactional database and no adequate inherited history system. Option B becomes more attractive if the existing application is event-driven. Option D is appropriate for the short interval before inspection. Option A is acceptable only if another verified component already provides the required audit trail.
+**Cost and migration.** Option A has the lowest initial cost but risks expensive retrofitting. Option B imposes the greatest architectural change. Option C adds storage, indexes, and transaction logic without introducing another platform. Option E increases SQL Server-specific maintenance. Storage costs cannot yet be quantified. New schema changes should use new Knex migrations rather than rewriting the baseline. Existing request records must not be assigned invented historical transitions; unknown prior custody should remain explicitly unknown. A migration could create a clearly labeled initial observation of the current known state, but it should not present that observation as proof of earlier physical custody events. This distinction should appear in reports and audit exports.
+
+Overall, Option C best balances the current relational architecture, efficient dashboards, and historical reconstruction. Option B would deserve reconsideration if the system becomes event-driven. Option E deserves further investigation if status changes outside application services are permitted.
 
 ## Recommendation and Verification Plan
 
-I recommend **Option C: Hybrid Current State and Append-Only History**, provisionally. The team should **not** merge a database migration on the strength of this RFC alone. First, inspect the inherited codebase and demonstrate that the chosen model fits its storage technology and existing workflows. If the current application already records trustworthy custody events, extending that mechanism should take precedence over building a duplicate one.
+I recommend **Option C: Hybrid Current State and Append-Only History**, subject to confirming required fields, retention, and whether database-level safeguards are necessary. This is a recommendation, not an accepted team decision. The following are proposed tests, not tests already passed:
 
-The following checks are proposed acceptance criteria, **not tests that have already passed**:
+1. **Requirements and schema review (before implementation):** Confirm lifecycle stages, actor identity, custody fields, corrections, and retention with EH&S. Review table relationships and migration effects.
+2. **Atomicity (prototype):** For a successful transition, verify exactly one matching history entry. Force history insertion to fail and confirm neither write commits.
+3. **Lifecycle rules (prototype):** Exercise valid transitions and reject invalid or unauthorized changes without altering state or generating misleading history.
+4. **Concurrency (before merge):** Simulate simultaneous updates and retried requests. Check for stale-state overwrites and unintended duplicate events.
+5. **Audit reconstruction (before merge):** Replay a known test sequence and compare retrieved actor, time, status, and location details with expected results.
+6. **Bypass protection (before merge):** Attempt a direct database status change using an authorized test connection. It must be rejected or produce the required history; an unrecorded change fails.
+7. **Append-only permissions (before merge):** Attempt history `UPDATE` and `DELETE` operations with application credentials. Both must fail. Verify corrections create new entries.
+8. **Performance (before acceptance):** Measure transition, current-status lookup, and history retrieval times with representative data. Agree on thresholds before judging results.
+9. **Migration and recovery (before deployment):** Apply migrations to a disposable database, check existing data, and rehearse approved recovery procedures.
 
-1. **Schema and requirements review (before implementation):** Identify existing container tables, history mechanisms, and dependencies; confirm required event fields and retention expectations with the project partner.
-2. **Atomic transition test (prototype):** For every successful status change, verify that exactly one matching history entry is committed. Force a failure during the operation and confirm that neither the current-state change nor the history insert remains partially committed.
-3. **Lifecycle validation (prototype):** Test valid transitions through the agreed stages and reject invalid or unauthorized transitions without creating misleading history.
-4. **Concurrency and duplication tests (before merge):** Simulate simultaneous updates and retried requests; verify that the resulting state and history are consistent and do not contain unintended duplicate transitions.
-5. **Audit retrieval test (before merge):** Given representative sample records, retrieve a container's ordered history with actor, time, status changes, and location details; compare it against the known test sequence.
-6. **Performance check (before acceptance):** Measure status lookup, history retrieval, and update latency using representative data volumes. Agree on acceptable thresholds with the team and partner rather than inventing them in advance.
-7. **Migration and recovery rehearsal (before deployment):** Test any schema migration on a disposable database copy, confirm backups can be restored, and document how deployment would be stopped or recovered if validation fails.
-
-The decision can be accepted when the team has reviewed the existing implementation, the partner has confirmed the record requirements, and a prototype satisfies the relevant acceptance criteria. A reviewer should be able to inspect the test evidence and the resulting sample history.
+The team should retain test output, sample histories, and migration evidence. Formal acceptance requires named deciders to approve the architecture; implementation acceptance additionally requires relevant tests to pass. The test data should include at least one complete lifecycle, one rejected transition, one retry, and one deliberately failed transaction. A reviewer should be able to trace each expected change from the test action to both the current-state record and the history query. If a bypass test fails, the team must choose whether to restrict database permissions, add trigger-based protection, or revise the recommendation before deployment.
 
 ## Constraints
 
-**Existing architecture and schedule:** The expansion must fit the inherited Hazard Track application where practical. Codebase access is pending, so database-specific migrations and commitments should wait for inspection.
+**Architecture and schedule.** The design must work with the inherited SQL Server, Express, and Knex stack. Introducing a separate event platform would require additional justification and approval. The planned API refactor should preserve existing behavior while making custody operations easier to isolate and test.
 
-**Licensing and intellectual property:** The team must respect the inherited application's license terms, third-party dependencies, and ownership boundaries. No new database service or library should be assumed approved before those constraints are checked.
+**Confidentiality.** Records may contain employee identities, laboratory locations, and waste details. Use synthetic or partner-approved test data, restrict database access, and never commit credentials or confidential records. These limits rule out unapproved external audit services and require controlled access to history.
 
-**Data use and confidentiality:** Waste records may contain operational details, user identities, and location information. Prototypes should use synthetic or partner-approved data. Access to real records, retention periods, and sharing of implementation details must follow partner and university requirements. The team should not put confidential datasets or credentials in the public repository.
+**Licensing and intellectual property.** The inherited code and dependencies are subject to university and partner terms. No new commercial service is required by Option C; any new dependency must have its license and approval checked before adoption.
 
-**Compliance:** The project identifies ORDEQ, OHA, and NRC considerations, but applicable obligations and retention periods have not yet been verified. The partner and Radiation Safety personnel must validate these requirements before the schema is finalized.
+**Regulation.** Potential requirements involve the Oregon Department of Environmental Quality (ORDEQ), Oregon Health Authority (OHA), and Nuclear Regulatory Commission (NRC). EH&S and Radiation Safety must determine which recordkeeping and retention rules apply. A history table alone does not establish compliance.
 
 ## Delegation and Validation
 
-I used ChatGPT to help organize the RFC, compare possible storage architectures, and draft explanatory text and proposed verification criteria. This assistance was for analysis and writing, **not** for inspecting the unavailable Hazard Track codebase, implementing a prototype, or executing tests.
+I used ChatGPT to help organize the RFC, compare approaches, and revise the writing and verification plan in response to peer feedback. AI did not implement custody storage, execute tests, or establish regulatory requirements. The new trigger option and bypass tests are proposals requiring human review.
 
-At the time of this draft, the team has a GitHub repository but has not received the inherited application code. I therefore cannot claim that automated tests, required CI checks, staging, branch protections, or a tested rollback procedure currently guard this design. Those are proposed controls to verify or establish once the repository's actual state and technology stack are known. The team's planning documents and safety-net audit do not by themselves prove that those controls are enforced.
+The team now has Azure DevOps code access, a demonstrated pull-request workflow, passing PR validation for an earlier change, and a working staging deployment. These are real project safeguards, but they do not establish that this proposed storage design has passed tests. The reviewed `index.js`, `database.js`, and baseline migration support the description of the inherited architecture; they do not prove how future custody tracking will behave.
 
-Before recommending acceptance, I will personally compare the proposal against the inherited schema and application workflows, check that cited sources support the claims made here, and review the prototype's transaction-failure and history-retrieval results. I will also seek teammate and project-partner feedback on whether the recorded fields are sufficient for real custody investigations. These checkpoints matter because missing history may be impossible to reconstruct after real containers have been processed.
+Before approving a migration, I will review the actual schema changes, personally inspect the atomicity and history-retrieval results, and confirm with teammates and the partner that the recorded fields answer real custody questions. These checkpoints matter because missing history cannot be reliably reconstructed after physical transfers occur. I will also compare the revised RFC against the peer feedback to ensure that the missing database-level alternative, direct-edit scenario, history protection, and decision deadline have all been addressed. Passing a general CI check is not sufficient evidence for a custody guarantee; the checks must specifically exercise the failure modes described here.
 
 ## Decision
 
-**Proposed.** No storage architecture has been accepted through this RFC. The team should review the options after codebase access and record the chosen option, decision date, deciders, and decision chair here. If the RFC is later replaced, update the header and link the superseding record.
+**Proposed — November 22, 2026.** Option C is recommended but has not been formally accepted. I will initiate review within seven days of final submission. The team and partner, as appropriate, must confirm required fields, safeguards, and the selected option. Record the decision date, deciders, and chair when a decision occurs; if rejected or superseded, document the rationale and link the replacement RFC.
+
+## References
+
+[1] Fowler, Martin. “Event Sourcing.” https://martinfowler.com/eaaDev/EventSourcing.html
+
+[2] Microsoft Learn. “Transactions (Transact-SQL).” https://learn.microsoft.com/en-us/sql/t-sql/language-elements/transactions-transact-sql
+
+[3] Microsoft Learn. “CREATE TRIGGER (Transact-SQL).” https://learn.microsoft.com/en-us/sql/t-sql/statements/create-trigger-transact-sql
+
+[4] National Institute of Standards and Technology. *Guide to Computer Security Log Management*, SP 800-92. https://doi.org/10.6028/NIST.SP.800-92
