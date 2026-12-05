@@ -1,18 +1,17 @@
-**Note:** Everything here is **loosely** put together due to the lack of code, with some requirements expected to change in priority, and non-goals being added/removed.  
-# Hazard Track — Requirements
+# Hazard Track - Requirements
 
 **Project:** Hazard Track: Radioactive Waste, Container Tracking, and Cost Analysis Expansion  
 **Team:** Mark Wenbourne, Noah Gregie, Addison Howard, Eduardo Juchem Balzan  
-**Status:** Draft — Pending Codebase Review and Partner Validation  
-**Last Updated:** 2026-10-31
+**Status:** Sprint 4 baseline - staging verified; remaining scope subject to partner validation  
+**Last Updated:** 2026-12-05
 
 ## 1. Problem Statement
 
-Oregon State University's Environmental Health and Safety (EH&S) staff and waste generators need reliable ways to request radioactive-waste pickups, identify and track waste containers, and understand waste management costs. The Hazard Track expansion is intended to address these needs by adding radioactive-waste request workflows, container lifecycle and chain-of-custody tracking, and cost reporting capabilities to the existing application. These needs are identified in the capstone project description and initial team planning; the team has not yet independently verified the existing workflows or established baseline performance measurements. The goal is to improve record accuracy, operational visibility, and reporting while supporting applicable safety and compliance requirements.
+Oregon State University's Environmental Health and Safety (EH&S) staff and waste generators need reliable ways to request radioactive-waste pickups, identify and track waste containers, and understand waste management costs. The Hazard Track expansion is intended to address these needs by adding radioactive-waste request workflows, container lifecycle and chain-of-custody tracking, and cost reporting capabilities (strech goal) to the existing application. These needs are identified in the capstone project description and initial team planning; the team has verified the radiological pickup workflow on staging but has not established baseline performance measurements. The goal is to improve record accuracy, operational visibility, and reporting while supporting applicable safety and compliance requirements.
 
 ## 2. Requirements Status and Prioritization
 
-This document describes the intended expansion of Hazard Track. It does not claim that the listed features are already implemented.
+This document distinguishes current functionality from planned expansion. Unless explicitly marked implemented, requirements below are planned or unverified for this expansion.
 
 Requirements are prioritized using the MoSCoW method:
 
@@ -29,9 +28,9 @@ Requirements also have a validation status:
 - **Assumed:** Proposed by the team and not yet confirmed by the project partner.
 - **Confirmed:** Explicitly validated by the project partner or an appropriate user.
 
-No requirement is currently marked Confirmed because formal validation of the detailed requirements has not yet been documented.
+Partner discussions confirmed the radiological container selections and label workflow details recorded below. Other original requirements remain subject to validation. Validation status is distinct from implementation status.
 
-Acceptance criteria describe expected behavior. Automated tests will be associated with completed functional requirements when the inherited codebase and testing framework are available.
+Acceptance criteria describe expected behavior. Local Jest tests and manual staging checks provide evidence for implemented request displays; CI test execution must be verified separately. The GitHub project board remains in use pending Azure Boards permissions.
 
 ## 3. Functional Requirements
 
@@ -40,7 +39,7 @@ Acceptance criteria describe expected behavior. Automated tests will be associat
 #### FR-01: Submit Radioactive Waste Requests
 
 **Priority:** Must — Request submission is the foundation of the radioactive-waste pickup workflow.  
-**Status:** Project Scope
+**Status:** Project Scope — implemented; valid submission and retrieval verified on staging. Negative cases require separate evidence.
 
 The system shall allow authorized users to submit radioactive-waste pickup requests.
 
@@ -49,41 +48,62 @@ The system shall allow authorized users to submit radioactive-waste pickup reque
 - Given a request missing required information, submission is rejected with an explanation.
 - A submitted request can be retrieved using its assigned identifier.
 
-**CI Test:** TBD — Pending codebase access and test framework selection.
+**Verification:** Manual staging submission and retrieval; automated submission coverage not established.
 
 #### FR-02: Capture Radioactive Waste Information
 
-**Priority:** Must — Waste information is necessary for safe handling and processing.  
-**Status:** Project Scope
+**Priority:** Must  
+**Status:** Confirmed for pickup selections; implemented and staging verified. Detailed radiological information belongs to the planned label workflow (FR-03); shielding requirements remain open.
 
-The system shall collect isotope, activity, waste form, container type, and shielding information for radioactive-waste requests.
+The pickup request shall support the Radiological category, waste type, pickup container and quantity, and replacement container and quantity. All eight container options are available for both pickup and replacement.
 
-**Acceptance Criteria:**
-- A request provides fields for all five specified categories.
-- A request missing a required field cannot be submitted.
-- Retrieved request records preserve the submitted values.
-- Required units and valid input ranges are confirmed with the project partner.
+| Container options (current lookup names) | Waste types |
+| --- | --- |
+| 55 Gallon Drum | Long-Lived dry solid (half-life > 90 days) |
+| 30 Gallon Drum | Short-Lived dry solid (half-life ≤ 90 days) |
+| Short-Lived 2.5 Gallon Carboy | Long-Lived aqueous (half-life > 90 days) |
+| Long-Lived 2.5 Gallon | Short-Lived aqueous (half-life ≤ 90 days) |
+| 4 Liter Carboy | LSC Vials |
+| Short-Lived 15 Gallon Drum | Biological |
+| Long-Lived 15 Gallon Drum | Resin |
+| Scin. Vials 15 Gallon Drum | |
 
-**CI Test:** TBD — Pending codebase access and test framework selection.
+The columns are independent lists, not container-to-type mappings. Lookup data is versioned in migration `20261127120000_add_radiological_category.js`. Confirm whether the fourth container display name should include “Carboy”.
+
+**Acceptance criteria:** Both container selectors expose the eight options; the waste type selector exposes the seven types; submitted selections and quantities are preserved and displayed correctly. Existing categories remain functional.
+
+**Verification:** Manual staging checks and local request display tests (FR-02A).
+
+#### FR-02A: View and Process Radiological Requests
+
+**Priority:** Must  
+**Status:** Implemented; staging verified.
+
+Users shall see their radiological requests in My Requests. Technicians shall see radiological requests in Open Requests and be able to complete or reject them.
+
+**Acceptance criteria:** Category, waste type, pickup and replacement container details and quantities display correctly; completed and rejected requests appear in Closed Requests with the correct status and rejection reason where applicable. Existing Chemical, Biological and Universal displays continue to work.
+
+**Verification:** 41 passing local Jest tests across RequestDetails, RequestTab, MyRequestsPage and TechnicianRequestsPage; manual staging checks for creation, display, completion, rejection and regression. [PR #466](https://dev.azure.com/osu-dfa/HazardTrack/_git/HazardTrack/pullrequest/466) records the display implementation; confirm the final restored merge and CI links before submission. Full suite success is not claimed (an unrelated App.test.tsx router compatibility failure was observed locally).
 
 #### FR-03: Generate Radioactive Waste Labels
 
-**Priority:** Must — Accurate labels support identification and handling of radioactive waste.  
-**Status:** Project Scope
+**Priority:** Must  
+**Status:** Partner clarified; planned.
 
-The system shall generate radioactive-waste labels containing the RAM symbol, isotope, activity, date, generator, and container identifier.
+Radiological labels shall follow the existing chemical label layout with radiological information substituted, using the current paper form as the field reference.
 
-**Acceptance Criteria:**
-- Generated labels contain all six required elements.
-- Label information matches the associated waste record.
-- A label can be displayed in a printable format.
-- Label formatting is reviewed against partner-approved requirements.
+**Acceptance criteria:**
+- Capture waste description, approval/vial number, activity (µCi), isotope, and whether the stock vial was completely used, as applicable to the approved form.
+- Show chemical name and concentration only for aqueous waste; hide them for other waste types.
+- Require LSC Fluid Used for LSC Vials.
+- Display and print saved labels with the approved radiological information and identification markings. Confirm the exact RAM symbol, date, generator and container identifier layout against the partner's form before acceptance.
+- Validate required fields and preserve saved values on retrieval.
 
-**CI Test:** TBD — Pending codebase access and test framework selection.
+**Verification:** Planned field validation, persistence and printable-label acceptance tests; not yet implemented.
 
 #### FR-04: Route Pickup Requests
 
-**Priority:** Must — Pickup location determines the appropriate handling workflow.  
+**Priority:** Must - Pickup location determines the appropriate handling workflow.  
 **Status:** Project Scope
 
 The system shall distinguish between on-campus and remote-site radioactive-waste pickup requests.
@@ -94,11 +114,11 @@ The system shall distinguish between on-campus and remote-site radioactive-waste
 - Requests are assigned to the corresponding partner-approved workflow.
 - The routing rules for each location category are documented before implementation.
 
-**CI Test:** TBD — Pending codebase access and test framework selection.
+**Verification:** Pending implementation or requirement-specific automated evidence.
 
 #### FR-05: Radiation Safety Inventory Integration
 
-**Priority:** Should — Integration reduces duplicated records and improves coordination with Radiation Safety.  
+**Priority:** Should - Integration reduces duplicated records and improves coordination with Radiation Safety.  
 **Status:** Project Scope
 
 The system shall support associating radioactive-waste requests with relevant Radiation Safety inventory information.
@@ -109,11 +129,11 @@ The system shall support associating radioactive-waste requests with relevant Ra
 - Invalid or unavailable inventory references are handled without corrupting the request.
 - The integration mechanism is approved by the project partner.
 
-**CI Test:** TBD — Pending integration requirements.
+**CI Test:** TBD - Pending integration requirements.
 
 #### FR-05A: Decay-in-Storage Handling
 
-**Priority:** Must — Applicable radioactive-waste handling rules must be respected.  
+**Priority:** Must - Applicable radioactive-waste handling rules must be respected.  
 **Status:** Project Scope
 
 The system shall support partner-approved decay-in-storage rules for applicable radioactive waste.
@@ -124,7 +144,7 @@ The system shall support partner-approved decay-in-storage rules for applicable 
 - Waste that does not meet the approved release or processing conditions is not incorrectly marked eligible.
 - Rule behavior is verified using partner-approved test cases.
 
-**CI Test:** TBD — Pending regulatory and partner clarification.
+**CI Test:** TBD - Pending regulatory and partner clarification.
 
 ### 3.2 Internal Labeling and Container Tracking
 
@@ -141,11 +161,11 @@ The system shall assign each registered container a unique identifier that can b
 - Entering or scanning an existing identifier retrieves the corresponding container.
 - Entering an unknown identifier does not return an unrelated container.
 
-**CI Test:** TBD — Pending codebase access and test framework selection.
+**Verification:** Pending implementation or requirement-specific automated evidence.
 
 #### FR-07: Container Lifecycle Tracking
 
-**Priority:** Must — Lifecycle tracking is a central objective of the expansion.  
+**Priority:** Must - Lifecycle tracking is a central objective of the expansion.  
 **Status:** Project Scope
 
 The system shall track containers through applicable lifecycle stages, including issued, filled, picked up, processed, stored, and shipped.
@@ -157,11 +177,11 @@ The system shall track containers through applicable lifecycle stages, including
 - Invalid status transitions are rejected.
 - Allowed transitions are documented and approved by the project partner before implementation.
 
-**CI Test:** TBD — Pending codebase access and lifecycle validation.
+**CI Test:** TBD - Pending codebase access and lifecycle validation.
 
 #### FR-08: Container Status Dashboard
 
-**Priority:** Must — EH&S staff need visibility into current container information.  
+**Priority:** Must - EH&S staff need visibility into current container information.  
 **Status:** Project Scope
 
 The system shall provide authorized EH&S staff with a dashboard displaying current container statuses.
@@ -172,11 +192,11 @@ The system shall provide authorized EH&S staff with a dashboard displaying curre
 - A successfully saved status change is reflected when the dashboard data is refreshed.
 - Users without appropriate permissions cannot access restricted information.
 
-**CI Test:** TBD — Pending codebase access and test framework selection.
+**Verification:** Pending implementation or requirement-specific automated evidence.
 
 #### FR-09: Multiple Waste Type Support
 
-**Priority:** Must — The expansion must support both hazardous and radioactive waste workflows.  
+**Priority:** Must - The expansion must support both hazardous and radioactive waste workflows.  
 **Status:** Project Scope
 
 The system shall support tracking containers associated with hazardous waste and radioactive waste.
@@ -187,11 +207,11 @@ The system shall support tracking containers associated with hazardous waste and
 - Retrieving a container returns its correct waste category.
 - Category-specific workflows follow partner-approved rules.
 
-**CI Test:** TBD — Pending codebase access and test framework selection.
+**Verification:** Pending implementation or requirement-specific automated evidence.
 
 #### FR-10: Chain-of-Custody Records
 
-**Priority:** Must — Historical records are necessary for traceability and audit support.  
+**Priority:** Must - Historical records are necessary for traceability and audit support.  
 **Status:** Project Scope
 
 The system shall maintain a retrievable history of container handling and status changes.
@@ -203,13 +223,37 @@ The system shall maintain a retrievable history of container handling and status
 - Authorized users can retrieve the recorded history of a container.
 - Unauthorized users cannot alter historical records outside approved correction procedures.
 
-**CI Test:** TBD — Pending codebase access and storage design.
+**CI Test:** TBD - Pending codebase access and storage design.
+
+#### FR-10A: Label Editing and History
+
+**Priority:** Must - planned; partner clarified.
+
+The creator can edit a label until a technician scans and accepts it into a pickup. Technicians can edit labels throughout the pickup cycle, including after completion. Changes shall retain retrievable edit history; the exact history schema and correction policy remain to be agreed.
+
+**Acceptance criteria:** Creator edits are allowed before acceptance and denied afterward; technician edits remain available after acceptance and completion; edits preserve prior history and identify the actor and time under the approved audit policy.
+
+#### FR-10B: Reusable Label Templates
+
+**Priority:** Must - planned; partner clarified.
+
+Users shall be able to save and load label templates for recurring laboratory waste.
+
+**Acceptance criteria:** Saved templates can be retrieved and populate a new label; editing a new label does not silently alter an existing saved label. Template ownership and sharing rules remain open.
+
+#### FR-10C: Technician Label Acceptance and Completed Pickup Access
+
+**Priority:** Must - planned; partner clarified.
+
+Technicians shall be able to scan labels into pickup requests, accept or reject scanned labels, and edit or delete incorrect or duplicate attachments according to the approved workflow. Labels remain viewable after pickup completion.
+
+**Acceptance criteria:** Accepted labels are associated with the correct pickup; rejected labels are not treated as accepted; incorrect or duplicate associations can be corrected; completed pickups retain access to their labels. Confirm deletion versus unlinking semantics and audit retention before implementation.
 
 ### 3.3 Cost Tracking and Analysis
 
 #### FR-11: Vendor Disposal Cost Tracking
 
-**Priority:** Must — Vendor disposal expenses are essential to the cost analysis expansion.  
+**Priority:** Could - stretch goal; core request and labeling workflows take precedence.  
 **Status:** Project Scope
 
 The system shall record vendor disposal costs associated with waste records, including applicable weight, container, and waste category information.
@@ -220,11 +264,11 @@ The system shall record vendor disposal costs associated with waste records, inc
 - Retrieved cost records preserve their amounts and associations.
 - Invalid cost inputs, such as negative amounts where not permitted, are rejected.
 
-**CI Test:** TBD — Pending codebase access and test framework selection.
+**Verification:** Pending implementation or requirement-specific automated evidence.
 
 #### FR-12: Internal Labor Cost Tracking
 
-**Priority:** Should — Internal labor costs provide a more complete picture of waste management expenses.  
+**Priority:** Could - stretch goal; core request and labeling workflows take precedence.  
 **Status:** Project Scope
 
 The system shall support recording labor time and calculating internal handling costs using approved rates.
@@ -235,11 +279,11 @@ The system shall support recording labor time and calculating internal handling 
 - Calculated results match independently verified sample calculations.
 - The calculation method and rate source are documented.
 
-**CI Test:** TBD — Pending cost model validation.
+**CI Test:** TBD - Pending cost model validation.
 
 #### FR-13: Cost Trend Analysis
 
-**Priority:** Must — Analyzing disposal expenses is a central project objective.  
+**Priority:** Could - stretch goal; core request and labeling workflows take precedence.  
 **Status:** Project Scope
 
 The system shall provide cost summaries grouped by department, waste type, and fiscal quarter.
@@ -250,11 +294,11 @@ The system shall provide cost summaries grouped by department, waste type, and f
 - Records outside the selected reporting period are excluded.
 - Empty reporting periods are handled without displaying misleading totals.
 
-**CI Test:** TBD — Pending codebase access and test framework selection.
+**Verification:** Pending implementation or requirement-specific automated evidence.
 
 #### FR-14: Cost Forecasting
 
-**Priority:** Should — Forecasting supports future budget planning but depends on reliable historical cost data.  
+**Priority:** Could - stretch goal; core request and labeling workflows take precedence.  
 **Status:** Project Scope
 
 The system shall support forecasting future waste management costs using available historical data.
@@ -265,11 +309,11 @@ The system shall support forecasting future waste management costs using availab
 - Results identify the reporting period and assumptions used.
 - Insufficient historical data is handled explicitly rather than presented as a reliable forecast.
 
-**CI Test:** TBD — Pending forecasting method approval.
+**CI Test:** TBD - Pending forecasting method approval.
 
 #### FR-15: Exportable Reports
 
-**Priority:** Must — Exported reports support leadership review, annual summaries, and audit preparation.  
+**Priority:** Could - stretch goal; core request and labeling workflows take precedence.  
 **Status:** Project Scope
 
 The system shall allow authorized users to export waste management and cost reports.
@@ -280,7 +324,7 @@ The system shall allow authorized users to export waste management and cost repo
 - Report totals match the underlying data.
 - Users without appropriate permissions cannot export restricted information.
 
-**CI Test:** TBD — Pending report format confirmation and test framework selection.
+**CI Test:** TBD - Pending report format confirmation and test framework selection.
 
 ## 4. Non-Functional Requirements
 
@@ -288,7 +332,7 @@ The numerical thresholds below are proposed acceptance targets, not existing per
 
 ### NFR-01: Data Integrity
 
-**Priority:** Must — Incorrect waste and container records could undermine safety and auditability.  
+**Priority:** Must - Incorrect waste and container records could undermine safety and auditability.  
 **Status:** Assumed
 
 The system shall preserve record consistency during normal and failed operations.
@@ -300,7 +344,7 @@ The system shall preserve record consistency during normal and failed operations
 
 ### NFR-02: Access Control
 
-**Priority:** Must — Waste management information and restricted actions require appropriate authorization.  
+**Priority:** Must - Waste management information and restricted actions require appropriate authorization.  
 **Status:** Assumed
 
 The system shall enforce role-based or equivalent partner-approved access restrictions.
@@ -312,7 +356,7 @@ The system shall enforce role-based or equivalent partner-approved access restri
 
 ### NFR-03: Audit Record Completeness
 
-**Priority:** Must — Chain-of-custody history must remain traceable.  
+**Priority:** Must - Chain-of-custody history must remain traceable.  
 **Status:** Assumed
 
 The system shall record the required audit information for tracked container actions.
@@ -324,7 +368,7 @@ The system shall record the required audit information for tracked container act
 
 ### NFR-04: Dashboard Performance
 
-**Priority:** Should — EH&S staff need timely access to operational information.  
+**Priority:** Should - EH&S staff need timely access to operational information.  
 **Status:** Assumed
 
 The container dashboard shall return usable results within a measurable response-time limit.
@@ -336,7 +380,7 @@ The container dashboard shall return usable results within a measurable response
 
 ### NFR-05: Usability
 
-**Priority:** Should — The system must be practical for staff performing routine workflows.  
+**Priority:** Should - The system must be practical for staff performing routine workflows.  
 **Status:** Assumed
 
 Users shall be able to complete representative waste management tasks using the application interface.
@@ -348,7 +392,7 @@ Users shall be able to complete representative waste management tasks using the 
 
 ### NFR-06: Maintainability
 
-**Priority:** Should — Future capstone teams and maintainers must be able to understand and extend the application.  
+**Priority:** Should - Future capstone teams and maintainers must be able to understand and extend the application.  
 **Status:** Assumed
 
 The expansion shall include documented setup procedures and automated checks for supported functionality.
@@ -361,7 +405,7 @@ The expansion shall include documented setup procedures and automated checks for
 
 ### NFR-07: Reliability of Container Updates
 
-**Priority:** Must — Failed updates must not produce misleading container statuses.  
+**Priority:** Must - Failed updates must not produce misleading container statuses.  
 **Status:** Assumed
 
 Failed container status changes shall not leave the current status inconsistent with the recorded history.
@@ -373,7 +417,7 @@ Failed container status changes shall not leave the current status inconsistent 
 
 ### NFR-08: Record Retention
 
-**Priority:** Must — Applicable waste management records must remain available for required retention periods.  
+**Priority:** Must - Applicable waste management records must remain available for required retention periods.  
 **Status:** Project Scope
 
 The system shall retain relevant waste and chain-of-custody records according to applicable, partner-approved retention rules.
@@ -394,37 +438,25 @@ The project must extend the existing Hazard Track application rather than assume
 
 The existing architecture, dependencies, tests, and deployment configuration must be reviewed before making implementation decisions.
 
-### C-02: Codebase Access
+### C-02: Access and External Services
 
-The previous year's Hazard Track codebase has not yet been made available to the team.
-
-This currently prevents verification of existing functionality, dependencies, development commands, testing infrastructure, and deployment requirements.
-
-The team has requested guidance from course instructors following an unsuccessful attempt to obtain access.
+The inherited repository is accessible through Azure DevOps. Access to staging requires authorized OSU Microsoft Entra application roles. The team does not control hosting or all project permissions; Azure Boards configuration access is pending. The separate Facilities database is not replicated locally, limiting some local end-to-end checks.
 
 ### C-03: Existing Technology and Infrastructure
 
-The expansion must account for the inherited application's technology stack, interfaces, hosting arrangements, and maintenance expectations.
+The expansion uses the inherited React/TypeScript client, Node.js/Express API, SQL Server database, Knex migrations, and Azure Pipelines. Local SQL Server runs through Docker. Staging is maintained by OSU; production changes require authorization. Applied migrations must not be edited. A staging-only category constraint was corrected by the maintainer; long-term schema consistency remains unresolved.
 
-Specific technologies and infrastructure requirements remain unknown until the codebase and partner guidance are available.
-
-### C-04: Regulatory and Safety Requirements
-
-Radioactive and hazardous waste workflows must follow applicable requirements established by relevant authorities, potentially including the Oregon Department of Environmental Quality (ORDEQ), Oregon Health Authority (OHA), and Nuclear Regulatory Commission (NRC).
-
-The applicability of specific regulations, labeling rules, decay-in-storage requirements, and record retention periods must be confirmed with the project partner and appropriate compliance stakeholders.
-
-### C-05: Data Security
+### C-04: Data Security
 
 Waste management records and user information must be handled according to the project partner's applicable security, privacy, and access-control policies.
 
 Specific restrictions must be confirmed before production deployment or the use of real operational data.
 
-### C-06: Academic Schedule and Resources
+### C-05: Academic Schedule and Resources
 
 Development must be completed within the capstone schedule and available team resources.
 
-Scope adjustments may be necessary if inherited-codebase access or external dependencies remain blocked.
+Scope adjustments may be necessary if external dependencies remain blocked or core workflows require additional time.
 
 ## 6. Success Metrics
 
@@ -446,7 +478,7 @@ The following three metrics are proposed for partner validation. They measure re
 
 **Decision Rule:** Pass if all 10 histories match the expected actions and required audit fields; otherwise, fail.
 
-### SM-03: Cost Reporting Accuracy
+### SM-03: Cost Reporting Accuracy (stretch only)
 
 **Target:** 100% of totals in 10 representative cost-reporting scenarios match independently calculated expected totals.
 
@@ -463,7 +495,7 @@ The following capabilities are currently considered outside the planned expansio
 - GPS-based real-time location tracking of waste containers.
 - AI-generated waste management recommendations.
 
-These exclusions help maintain focus on radioactive-waste requests, internal container tracking, and cost analysis. Any changes to scope should be documented and reviewed with the project partner.
+Cost tracking and forecasting are stretch goals rather than core release acceptance criteria. These exclusions help maintain focus on radioactive-waste requests, internal container tracking, and cost analysis. Any changes to scope should be documented and reviewed with the project partner.
 
 ## 8. Open Questions
 
@@ -471,19 +503,20 @@ Each open question has an accountable follow-up role and a target decision point
 
 | ID | Open Question | Follow-Up Owner | Target Decision Point |
 | --- | --- | --- | --- |
-| OQ-01 | What languages, frameworks, and database technologies does the inherited application use? | Development team | Upon receiving codebase access |
-| OQ-02 | Which existing features can be reused or extended? | Development team | After inherited-codebase audit |
 | OQ-03 | How will the application integrate with Radiation Safety inventory? | Project partner; team follows up | Before FR-05 implementation |
 | OQ-04 | What decay-in-storage rules must the system enforce? | Project partner / Radiation Safety; team follows up | Before FR-05A implementation |
 | OQ-05 | What record retention periods apply to each waste category? | Project partner / compliance stakeholders; team follows up | Before retention implementation |
 | OQ-06 | Which user roles may view, create, modify, or export records? | Project partner; team follows up | Before access-control implementation |
 | OQ-07 | Which report export formats are required? | Project partner; team follows up | Before FR-15 implementation |
 | OQ-08 | What forecasting method and historical data should be used? | Project partner; team follows up | Before FR-14 implementation |
-| OQ-09 | Where will the application be hosted, and who owns the infrastructure? | Project partner / IT; team follows up | Before deployment planning is finalized |
 | OQ-10 | What performance and availability targets are appropriate? | Project partner; team follows up | Before NFR targets are finalized |
 | OQ-11 | Which lifecycle transitions are valid for each waste category? | Project partner / EH&S; team follows up | Before FR-07 implementation |
 | OQ-12 | Which requirements belong in the first deliverable release? | Development team and project partner | Before finalizing the release scope |
-| OQ-13 | How should the team satisfy code, testing, and CI checkpoint requirements while codebase access is blocked? | Development team; course instructors consulted | Before Repo Checkpoint 1 submission |
+
+| OQ-14 | Confirm final label layout, shielding requirements and exact field applicability against the paper form. | Project partner; team follows up | Before label acceptance |
+| OQ-15 | Confirm template permissions, label deletion/unlinking semantics and edit-history retention. | Project partner; team follows up | Before related implementation |
+| OQ-16 | Standardize database constraints across environments. | Maintainer; team follows up | Before production release |
+| OQ-17 | Confirm staging is the agreed Fall deployment target and identify production release approvals. | Maintainer and course team | Repo Checkpoint 2 |
 
 ## 9. Requirements Validation and Traceability
 
@@ -495,38 +528,23 @@ The following process will be used as the project progresses:
 
 1. Review proposed requirements with the project partner or appropriate users.
 2. Record confirmed requirements and revise assumptions that are incorrect.
-3. Link implementation issues and pull requests to their requirement IDs.
+3. Link implementation issues and Azure DevOps pull requests to their requirement IDs.
 4. Associate completed functional requirements with named automated tests where applicable.
 5. Update this document in the same pull request as changes that alter documented behavior.
 6. Keep unresolved requirements and acceptance criteria visible until they are implemented and verified.
 
-The GitHub Project Board will track work assignments, progress, and implementation order. This document will remain the version-controlled record of product requirements.
+The GitHub Project Board currently tracks work assignments, progress, and implementation order. This document will remain the version-controlled record of product requirements.
 
 ## 10. Current Project Status
 
-The team has completed initial planning work, including user story mapping, hard-to-reverse decisions, a safety net audit, a team charter, and development guidelines.
+At Sprint 4 closeout, the inherited application is accessible and the radiological pickup request slice is deployed to [staging](https://hazardtrack-staging.facilities.oregonstate.edu/). Manual staging verification covered request creation, user and technician displays, completion, rejection and existing waste categories. The request display changes passed 41 targeted local tests, lint, formatting and production build checks. Azure PR validation and staging deployment succeeded; whether the current validation pipeline executes Jest tests must be checked before claiming CI test coverage. The supplied validation configuration does not show an npm test command.
 
-The repository currently contains `AGENTS.md` and `CONTRIBUTING.md`, with additional required project documentation being prepared.
-
-The inherited Hazard Track codebase remains unavailable. A planned access meeting did not result in successful access, and the team has contacted course instructors for guidance.
-
-As a result:
-
-- Existing application behavior has not been independently verified.
-- The technology stack and dependencies remain unknown.
-- No inherited application tests or CI configuration have been inspected.
-- The detailed requirements have not yet been formally validated with the project partner.
-- Proposed performance targets and success metrics have not yet been measured.
-- Implementation and deployment decisions remain open.
-
-This document describes intended functionality and proposed acceptance conditions, not completed or verified features.
-
-The team will update the requirements after obtaining codebase access, completing the inherited-codebase audit, and reviewing outstanding questions with the project partner.
+Radiological label creation, label editing and history, templates, technician acceptance, and expanded container tracking remain planned. Inventory integration, routing, decay-in-storage and regulatory retention details require further partner clarification. Cost tracking and forecasting are stretch goals. Proposed success metrics and non-functional targets have not yet been measured against their full acceptance datasets.
 
 ## 11. References
 
 - [OSU Capstone Project Requirements Guide](https://capstone.alexulbrich.com/guides/requirements/)
-- Hazard Track: Radioactive Waste, Container Tracking, and Cost Analysis Expansion — provided project description.
-- Team User Story Mapping — initial planning artifact.
-- Team Hard-to-Reverse Decisions — initial planning artifact.
-- Team Safety Net Audit — initial planning artifact.
+- Hazard Track: Radioactive Waste, Container Tracking, and Cost Analysis Expansion - provided project description.
+- Team User Story Mapping - initial planning artifact.
+- Team Hard-to-Reverse Decisions - initial planning artifact.
+- Team Safety Net Audit - initial planning artifact.
