@@ -1,240 +1,137 @@
+# HazardTrack
 
-# Hazard Track
+HazardTrack is a digital ticketing and tracking system designed to streamline the collection, labeling, and disposal process for hazardous waste materials at Oregon State University.
 
-**Radioactive Waste, Container Tracking, and Cost Analysis Expansion**
+The app is two pieces: `Client/` (React) and `Server/` (Express + SQL Server), each with its own `package.json`.
 
-**Team:** Mark Wenbourne, Addison Howard, Noah Gregie, Eduardo Juchem Balzan  
-**Institution:** Oregon State University  
-**Project:** 2026–2027 Software Engineering Capstone  
-**Status:** Planning and Documentation — Awaiting Inherited Codebase
+## Capstone expansion (2026–2027)
 
-## Project Overview
+The team is extending the existing application for OSU Environmental Health and Safety (EH&S). As of Sprint 4 (December 2026), radiological pickup requests support eight container types and seven waste types, with user and technician request displays. Creation, retrieval, completion and rejection have been verified on staging by the team. Radiological labels, label history/templates and container tracking are upcoming work; cost analysis is a stretch goal. See [requirements](docs/requirements.md) for scope and validation status.
 
-Hazard Track is an existing application used by Oregon State University's Environmental Health and Safety (EH&S) department to support hazardous waste management.
+- [Azure DevOps repository](https://dev.azure.com/osu-dfa/HazardTrack/_git/HazardTrack)
+- [Staging application](https://hazardtrack-staging.facilities.oregonstate.edu/)
 
-Our capstone project focuses on expanding Hazard Track with additional capabilities for radioactive-waste pickup requests, internal container labeling and tracking, and waste management cost analysis.
+## Tech Stack
 
-The goal is to improve record accuracy, container traceability, operational visibility, and reporting while supporting applicable safety and regulatory requirements.
+Familiarity with these will help when contributing:
 
-This project is intended to extend the existing Hazard Track application rather than replace it.
+**Client**
+- [React](https://react.dev/) + [TypeScript](https://www.typescriptlang.org/), bootstrapped with [Create React App](https://create-react-app.dev/)
+- [MUI](https://mui.com/) (Material UI) component library, styled with [Emotion](https://emotion.sh/)
+- [React Router](https://reactrouter.com/) for client-side routing
+- [TanStack Query](https://tanstack.com/query/latest) for server-state/data fetching
+- [MSAL for React](https://github.com/AzureAD/microsoft-authentication-library-for-js) (`@azure/msal-react`) for Microsoft Entra sign-in
 
-## Project Objectives
+**Server**
+- [Express](https://expressjs.com/) for the HTTP API
+- [mssql](https://www.npmjs.com/package/mssql), the SQL Server driver the app queries through directly
+- [Knex](https://knexjs.org/) for migrations/seeds only (see `Server/docs/database.md`) - not used as a query builder at runtime
+- [jsonwebtoken](https://github.com/auth0/node-jsonwebtoken) / [jwks-rsa](https://github.com/auth0/node-jwks-rsa) for verifying Entra ID tokens
 
-The expansion focuses on three major areas.
+**Across both**
+- [Docker](https://www.docker.com/) / Docker Compose for the local SQL Server
+- [ESLint](https://eslint.org/) + [Prettier](https://prettier.io/) for linting/formatting
+- [Azure DevOps](https://azure.microsoft.com/en-us/products/devops) for git hosting (Repos) and CI/CD (Pipelines)
+- [Microsoft Entra ID](https://www.microsoft.com/en-us/security/business/identity-access/microsoft-entra-id) for authentication/authorization
 
-### 1. Radioactive Waste Pickup Requests
+## Prerequisites
 
-Provide workflows for submitting and managing radioactive-waste pickup requests.
-
-Planned capabilities include:
-
-- Collecting isotope, activity, waste form, container type, and shielding information.
-- Generating radioactive-waste labels with required identification information.
-- Supporting on-campus and remote pickup workflows.
-- Associating requests with Radiation Safety inventory information.
-- Supporting applicable decay-in-storage rules.
-- Maintaining records needed for operational and compliance purposes.
-
-### 2. Internal Labeling and Container Tracking
-
-Improve identification and tracking of hazardous and radioactive waste containers.
-
-Planned capabilities include:
-
-- Assigning unique QR code or barcode identifiers to containers.
-- Tracking containers through lifecycle stages such as issued, filled, picked up, processed, stored, and shipped.
-- Providing an EH&S dashboard showing current container statuses.
-- Supporting both hazardous and radioactive waste workflows.
-- Maintaining historical chain-of-custody records.
-
-### 3. Cost Tracking and Analysis
-
-Provide tools for tracking and reviewing waste management expenses.
-
-Planned capabilities include:
-
-- Recording vendor disposal costs.
-- Tracking internal labor and handling costs.
-- Analyzing costs by department, waste type, and fiscal quarter.
-- Forecasting future disposal expenses.
-- Exporting reports for leadership reviews and audits.
-
-These capabilities represent the planned expansion and should not be interpreted as already implemented.
-
-## Current Project Status
-
-The team is currently working on project planning, documentation, and preparation for development.
-
-The inherited Hazard Track codebase has not yet been made available. As a result, the team has not been able to inspect the existing application, verify its architecture, or determine its development and deployment requirements.
-
-The team has contacted course instructors for guidance regarding the access issue.
-
-Until the inherited codebase becomes available, the team is focusing on documenting requirements, identifying technical risks, and preparing the repository for future development.
-
-**Current limitations:**
-
-- The existing application's source code is unavailable.
-- The technology stack has not been verified.
-- Build and execution commands are not yet known.
-- Application tests and CI configuration have not been established.
-- The deployment environment has not been confirmed.
-
-This README will be updated as the team gains access to the application and begins implementation.
+- [Node.js](https://nodejs.org/)
+- [Docker Desktop](https://www.docker.com/products/docker-desktop/) (for a local SQL Server - no separate database install needed)
+- Git
 
 ## Getting Started
 
-### Prerequisites
+1. Clone the repository.
+2. From the repo root, start a local SQL Server container:
+   ```
+   docker compose up -d
+   ```
+3. Set up the server:
+   ```
+   cd Server
+   cp .env.example .env
+   npm install
+   npm run db:setup
+   npm run dev
+   ```
+   `db:setup` creates the `HazardTrack` database, runs all migrations, and seeds reference data (container types, GHS pictograms, etc). See `Server/docs/database.md` for how that works and how to make schema changes later.
+4. In a second terminal, set up the client:
+   ```
+   cd Client
+   cp .env.example .env
+   npm install
+   npm start
+   ```
+5. Open http://localhost:3000 and sign in with an OSU Microsoft account.
 
-To work with the currently available repository contents, you will need:
+On Windows PowerShell, use `Copy-Item .env.example .env` in place of `cp .env.example .env` if needed. Only copy the example when `.env` does not already exist. Review both configuration files before starting; never commit local `.env` files or credentials. Use only authorized local/test database settings for setup and seeding.
 
-- Git
-- A GitHub account for contributing changes
-- A text editor or IDE, such as Visual Studio Code
+### What won't work out of the box
 
-Additional development prerequisites will be documented after the inherited codebase is available.
+- **Signing in at all** requires a maintainer to grant the account the `STAGING` app role in Entra first - the tenant/client IDs in `.env.example` are enough to reach the sign-in screen, but Entra will reject any account without that role assignment.
+- **Campus/building/room lookups** (part of the ticket-creation form) depend on OSU's AiM facilities database, which has no local equivalent. That part of the flow won't work without real `FAC_SQL_*` credentials from a maintainer.
 
-### Clone the Repository
+Requests, existing labels and container/type catalogs use the local Docker database. The facilities lookup limitation prevents a complete local creation workflow without authorized external access. Use synthetic test data and the approved staging environment for end-to-end verification. Do not assume a successful local build establishes staging behavior.
 
-Clone the repository using:
+## Tests and checks
 
-```bash
-git clone <REPOSITORY_URL>
+Run these commands from the indicated package directory:
+
+| Directory | Command | Purpose |
+|---|---|---|
+| Client | `npm test -- --watchAll=false` | Run client Jest tests once |
+| Client | `npm run build` | Production client build |
+| Client and Server (separately) | `npm run lint` | ESLint |
+| Client and Server (separately) | `npm run format:check` | Prettier check |
+
+For the Sprint 4 request display changes, run from `Client/`:
+
+```sh
+npm test -- --watchAll=false --runInBand RequestDetails RequestTab MyRequestsPage TechnicianRequestsPage
 ```
 
-Navigate into the project directory:
+The four targeted suites passed 41 tests during Sprint 4. An unrelated `App.test.tsx` failure involving `react-router/dom` was observed in the full suite; recheck on the current commit. Do not report the full suite as passing based on targeted results.
 
-```bash
-cd <REPOSITORY_DIRECTORY>
-```
+## CI/CD and deployment
 
-Replace `<REPOSITORY_URL>` with the repository's GitHub URL and `<REPOSITORY_DIRECTORY>` with the cloned directory name.
+Azure Pipelines runs PR Validation (`azure-pipelines-validate.yml`) for PRs into `staging` and `main`: lint, formatting, client build and a database migration/seed dry-run. The reviewed configuration does not explicitly run Jest; adding and verifying that gate is outstanding. See [CONTRIBUTING.md](CONTRIBUTING.md) for review and release expectations.
 
-### Install Dependencies
+Merges into `staging` deploy to staging (`azure-pipelines-staging.yml`); merges into `main` deploy to production (`azure-pipelines.yml`). Do not merge into `main` without maintainer authorization. Deployment applies migrations; local seeds are not a deployed-data update mechanism. Add a new migration for required deployed reference data rather than editing an applied migration.
 
-**Status: Blocked — Inherited codebase unavailable**
+## Verify startup
 
-The team has not yet identified the existing application's package manager, dependencies, or installation process.
+Confirm the SQL Server container is running (`docker compose ps`), database setup completes, the server starts without unexpected errors, and the client renders at http://localhost:3000. With authorized Entra access, sign in and verify an appropriate request view. For the staging smoke test, create a synthetic radiological request, check user and technician views, and verify completion/rejection using separate requests. Record results and the tested commit. A fresh clean-clone run of these revised instructions remains to be recorded for the checkpoint.
 
-Dependency installation instructions will be added after the inherited codebase has been reviewed.
+## Where to go next
 
-### Environment Configuration
+- `CONTRIBUTING.md` - branching, commit, and PR workflow.
+- `Server/docs/` - API endpoints, environment variables, and database/migrations.
+- [Requirements](docs/requirements.md) - scope and acceptance criteria.
+- [Design](docs/design.md) - architecture and technical decisions.
+- [Risks](docs/risks.md) - risks and dependencies.
+- [AI guidance](AGENTS.md) - AI-assisted development and confidentiality.
 
-**Status: Blocked — Inherited codebase unavailable**
+Source control and PRs are in Azure DevOps; sprint planning remains on the existing GitHub project board until Azure Boards permissions are granted.
 
-Required environment variables, configuration files, and external services are not yet known.
+## Team
 
-These requirements will be documented after the existing application has been inspected.
+### 2026-2027
 
-Do not commit passwords, API keys, access tokens, or other secrets to the repository.
+Noah Gregie (gregien@oregonstate.edu)
 
-### Run the Application Locally
+Mark Wenbourne (wenbourm@oregonstate.edu)
 
-**Status: Blocked — Inherited codebase unavailable**
+Addison Howard
 
-The application cannot currently be started from this repository because the inherited application code has not yet been received.
+Eduardo Juchem Balzan
 
-Once access is available, this section will provide:
+### 2025-2026
 
-- Required development tools and versions.
-- Dependency installation commands.
-- Environment setup instructions.
-- Database initialization steps, if applicable.
-- Commands for starting the application.
-- Instructions for verifying successful startup.
+Luke Mahar (maharl@oregonstate.edu)
 
-### Run Tests
+Ethan Hardey (hardeye@oregonstate.edu)
 
-**Status: Not configured**
+Charlie Cuellar (cuellarc@oregonstate.edu)
 
-The team has not yet established an application test suite.
-
-After the inherited codebase is reviewed, this section will identify:
-
-- The testing framework.
-- Commands for running tests locally.
-- Required test configuration.
-- How test results are verified.
-
-### Continuous Integration
-
-**Status: Not configured**
-
-The team intends to establish automated checks through GitHub Actions or another appropriate CI system after reviewing the inherited application's build and testing requirements.
-
-Once implemented, this section will describe the automated checks and link to the corresponding workflows.
-
-## Repository Structure
-
-The planned repository structure is:
-
-```text
-Hazard-Track/
-├── .github/
-│   └── workflows/           # CI workflows (planned)
-├── docs/
-│   ├── requirements.md      # Functional and non-functional requirements
-│   ├── design.md            # Architecture and technical design
-│   ├── risks.md             # Risks, blockers, and mitigations
-│   └── rfcs/                # Technical proposals and decisions
-├── AGENTS.md                # AI assistant and project context
-├── CONTRIBUTING.md          # Contribution guidelines
-└── README.md                # Project overview and setup instructions
-```
-
-This structure describes the intended organization. Some directories and files may not exist yet.
-
-The structure will be updated when the inherited application is added to the repository.
-
-## Project Documentation
-
-The following documents describe the project's requirements, technical direction, and development practices:
-
-- [Requirements](docs/requirements.md) — Functional requirements, non-functional requirements, constraints, success metrics, and open questions.
-- [Technical Design](docs/design.md) — Proposed architecture, interfaces, data relationships, deployment considerations, and deferred decisions.
-- [Risks](docs/risks.md) — Project risks, blockers, mitigations, and unresolved dependencies.
-- [Contributing Guide](CONTRIBUTING.md) — Development workflow, code review expectations, and contribution standards.
-- [AI Context](AGENTS.md) — Repository context and instructions for AI-assisted development.
-
-Some documents may still be under development.
-
-## Development Workflow
-
-The team uses GitHub for version control and project coordination.
-
-Planned development practices include:
-
-1. Creating or selecting an issue from the GitHub Project Board.
-2. Assigning an owner and identifying acceptance criteria.
-3. Creating a branch for the work.
-4. Making and testing changes.
-5. Opening a pull request for review.
-6. Addressing review feedback.
-7. Merging approved changes according to the team's agreed workflow.
-
-The detailed contribution process is described in [CONTRIBUTING.md](CONTRIBUTING.md).
-
-Processes that depend on application code, automated tests, or CI will be established and verified as development progresses.
-
-## Requirements and Traceability
-
-Project requirements are documented in [docs/requirements.md](docs/requirements.md).
-
-Requirements use identifiers such as FR-01, FR-02, and NFR-01 to support traceability between documentation, implementation issues, and tests.
-
-As implementation begins, the team will connect relevant GitHub issues and pull requests to these requirement identifiers.
-
-## Project Risks and Dependencies
-
-The most significant current dependency is obtaining access to the inherited Hazard Track codebase.
-
-Without the existing application, the team cannot fully verify technical requirements, select implementation approaches, or test integration with existing functionality.
-
-Additional risks and mitigation plans are maintained in [docs/risks.md](docs/risks.md).
-
-## Contributing
-
-Contributions should follow the procedures described in [CONTRIBUTING.md](CONTRIBUTING.md).
-
-Before making changes, contributors should review the project requirements, technical design, and applicable repository guidelines.
-
-Do not assume that planned tooling, automated checks, or deployment processes are already available.
+Adam Danielson (danieada@oregonstate.edu)
