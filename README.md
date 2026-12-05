@@ -122,9 +122,9 @@ Noah Gregie (gregien@oregonstate.edu)
 
 Mark Wenbourne (wenbourm@oregonstate.edu)
 
-Addison Howard
+Addison Howard (howardad@oregonstate.edu)
 
-Eduardo Juchem Balzan
+Eduardo Juchem Balzan (juchembe@oregonstate.edu)
 
 ### 2025-2026
 
