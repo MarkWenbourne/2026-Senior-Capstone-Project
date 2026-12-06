@@ -79,7 +79,7 @@ ESLint config lives separately in `Client/eslint.config.mts` and `Server/eslint.
 
 Authors and reviewers manually verify changed behavior. Add or update meaningful automated tests for new or changed behavior; include regression coverage where practical. Use synthetic data and document test commands, results and limitations in the PR. Run client tests from `Client/` with `npm test`; for a non-interactive run use `npm test -- --watchAll=false`. Do not claim full-suite success based on targeted tests.
 
-At Sprint 4 close, four radiological request test suites (41 tests) passed locally. A separate `App.test.tsx` React Router module-resolution failure was reported in the full suite. Recheck this failure and resolve it before establishing a required full-suite CI gate. No coverage threshold has been agreed. Local AiM lookups and sign-in depend on authorized external access (see README).
+The full client suite now passes 44 tests across five suites. PR #475 replaced the obsolete starter test with three application entry-point tests; live authentication and routing are mocked. No coverage threshold has been agreed. Local AiM lookups and sign-in depend on authorized external access (see README).
 
 ## Definition of Done
 
@@ -125,9 +125,9 @@ CI/CD runs though Azure Pipelines. `azure-pipelines-validate.yml` defines server
 
 `azure-pipelines-staging.yml` and `azure-pipelines.yml` handle staging and production deployment respectively using `templates/deploy-stage.yml`.
 
-### Open checkpoint quality gate
+### Automated test gate and regression evidence
 
-The inspected validation YAML has no explicit Jest test execution. Add a non-interactive client test job or step after fixing the known full-suite failure, and verify it runs on every PR. Confirm a meaningful test fails when its covered behavior is broken: use an isolated branch/PR, capture a failed CI run, restore the change and verify green; never merge the intentional defect. Retain PR, CI run and commit links for checkpoint evidence. Verify a passing run associated with the submitted commit. Owner: Quality Owner (Noah Gregie), coordinating with the team; target: Repo Checkpoint 2, pending confirmation. Automated security scanning and branch-policy bypass permissions remain unverified.
+TestClient runs `npm ci` and `npm test -- --watchAll=false --runInBand` with `CI=true` on Ubuntu. [PR #475](https://dev.azure.com/osu-dfa/HazardTrack/_git/HazardTrack/pullrequest/475): [Build 639](https://dev.azure.com/osu-dfa/HazardTrack/_build/results?buildId=639&view=results) passed 44 tests; [Build 640](https://dev.azure.com/osu-dfa/HazardTrack/_build/results?buildId=640&view=results) failed the sign-in click test as intended (43 passed, 1 failed); [Build 641](https://dev.azure.com/osu-dfa/HazardTrack/_build/results?buildId=641&view=results) restored 44 passing tests; [Build 642](https://dev.azure.com/osu-dfa/HazardTrack/_build/results?buildId=642&view=results) deployed staging successfully. Staging squash commit: `dd083f61d9dd86549e78d02b3412dfb0e415d0e9`. The temporary regression disabled the sign-in button without modifying the test. Keep intentional defects on isolated branches with auto-complete disabled; restore behavior and obtain passing validation before merge.
 
 ## Security & Secrets
 
@@ -148,7 +148,7 @@ Keep `Server/docs/` current for API endpoints, environment variables and migrati
 
 ## Release Process & Rollback
 
-The project is early in development, and the current focus is not on creating versions of the application for an actual release. This section will be updated later to describe how versioning should be done, including tagging, packaging/publishing steps, and the process for rolling back in the case of severe bugs.
+Staging deploys automatically after changes merge; verify pipeline success and relevant workflows. Production releases are reviewed staging-to-main PRs coordinated with the maintainer. Record deployed commit, pipeline run, verification and known limitations. Versioning, tagging and release cadence are not finalized.
 
 ## Support & Ownership
 
