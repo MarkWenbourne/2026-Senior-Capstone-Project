@@ -91,11 +91,11 @@ For the Sprint 4 request display changes, run from `Client/`:
 npm test -- --watchAll=false --runInBand RequestDetails RequestTab MyRequestsPage TechnicianRequestsPage
 ```
 
-The four targeted suites passed 41 tests during Sprint 4. An unrelated `App.test.tsx` failure involving `react-router/dom` was observed in the full suite; recheck on the current commit. Do not report the full suite as passing based on targeted results.
+The full client suite now passes 44 tests across five suites, including three application entry-point tests replacing the obsolete starter test. Authentication and routing are mocked in those tests; live authentication is not covered. Do not report full-suite success based on targeted results.
 
 ## CI/CD and deployment
 
-Azure Pipelines runs PR Validation (`azure-pipelines-validate.yml`) for PRs into `staging` and `main`: lint, formatting, client build and a database migration/seed dry-run. The reviewed configuration does not explicitly run Jest; adding and verifying that gate is outstanding. See [CONTRIBUTING.md](CONTRIBUTING.md) for review and release expectations.
+Azure Pipelines runs PR Validation (`azure-pipelines-validate.yml`) for PRs into `staging` and `main`: lint, formatting, client build, automated client tests (`TestClient`), and a database migration/seed dry-run. The Ubuntu agent uses `npm ci` and `npm test -- --watchAll=false --runInBand` with `CI=true`. [PR #475](https://dev.azure.com/osu-dfa/HazardTrack/_git/HazardTrack/pullrequest/475): [Build 639](https://dev.azure.com/osu-dfa/HazardTrack/_build/results?buildId=639&view=results) passed 44 tests; [Build 640](https://dev.azure.com/osu-dfa/HazardTrack/_build/results?buildId=640&view=results) failed the sign-in click test as intended (43 passed, 1 failed); [Build 641](https://dev.azure.com/osu-dfa/HazardTrack/_build/results?buildId=641&view=results) restored 44 passing tests; [Build 642](https://dev.azure.com/osu-dfa/HazardTrack/_build/results?buildId=642&view=results) deployed staging successfully. Staging squash commit: `dd083f61d9dd86549e78d02b3412dfb0e415d0e9`. See [CONTRIBUTING.md](CONTRIBUTING.md) for review and release expectations.
 
 Merges into `staging` deploy to staging (`azure-pipelines-staging.yml`); merges into `main` deploy to production (`azure-pipelines.yml`). Do not merge into `main` without maintainer authorization. Deployment applies migrations; local seeds are not a deployed-data update mechanism. Add a new migration for required deployed reference data rather than editing an applied migration.
 
