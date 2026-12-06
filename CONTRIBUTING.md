@@ -1,310 +1,164 @@
-NOTE: This is a work in-progress, and will be updated throught the year!
-
 # Contributing Guide
 
-**Project:** Hazard Track: Radioactive Waste, Container Tracking, and Cost Analysis Expansion  
-**Team:** Mark Wenbourne, Addison Howard, Noah Gregie, Eduardo Juchem Balzan
-**Status:** Early project planning; items marked **TBD** require confirmation.
+HazardTrack - Radioactive Waste, Container Tracking, and Cost Analysis Expansion
 
-This guide explains how to plan, implement, test, review, and accept contributions to the Hazard Track expansion. It applies to code, tests, documentation, design, and other project deliverables. Do not treat proposed processes or future checks as currently enforced.
+This guide covers code, tests, configuration, documentation and other project contributions. It combines the inherited development workflow with capstone team standards. Team requirements are not necessarily enforced by Azure branch policies.
 
 ## Code of Conduct
 
-Treat teammates, mentors, and project partners respectfully. Give constructive feedback, communicate blockers promptly, and avoid sharing confidential project information. Raise team concerns through email or at a team meeting. For sensitive concerns, contact the course instructor or designated project mentor privately.
+Treat teammates, maintainers and partners respectfully, give constructive feedback and communicate blockers promptly. Raise team concerns through email or meetings; contact the instructor or mentor privately for sensitive concerns.
 
 ## Getting Started
 
-1. Obtain repository access from a team member and clone the GitHub repository:
-   ```bash
-   git clone <REPOSITORY_URL>
-   cd <REPOSITORY_DIRECTORY>
-   ```
-2. Read `README.md`, open GitHub Issues/Projects, and review the current sprint tasks.
-3. Confirm the development stack, prerequisites, and access permissions with the mentor before installing project-specific tools.
-4. Follow the setup and local-run commands in `README.md` once those instructions have been verified.
-5. Never commit credentials, tokens, real sensitive records, or local `.env` files. Use a documented `.env.example` with placeholder values if configuration variables are needed.
-
-**TBD:** Languages/frameworks, required versions, installation steps, environment variable names, local application startup command, and sample/test data. **Owner:** Quality Owner, Noah Gregie
+Obtain authorized Azure Repos access and follow [README.md](README.md) for cloning, Docker, environment setup, authentication and local startup. Review the current sprint board and [requirements](docs/requirements.md) before implementing a change. Never commit secrets or sensitive records.
 
 ## Branching & Workflow
 
-Use a lightweight feature-branch workflow with `main` as the intended default branch. Branch protection is planned but has not yet been verified as enabled.
+`staging` and `main` are live branches: changes to `staging` deploy to Staging and changes to `main` deploy to Production (see `templates/deploy-stage.yml`). Branch from updated `staging` for normal development and open a PR back into `staging`.
 
-**TBD:** Confirm default branch, branch protection, merge strategy, and whether rebasing is allowed. **Owner:** Quality Owner, Noah Gregie
+```bash
+git switch staging
+git pull origin staging
+git switch -c feature/short-description
+```
+
+Use reviewed PRs, not direct pushes to either live branch. Use squash merge for individual feature PRs as the capstone working convention, subject to maintainer policy. Verify the deployed staging change before marking it Done. Production releases are periodic reviewed PRs from staging to main, coordinated with the maintainer; do not initiate production releases without authorization. The configured default branch is `main`; normal capstone development targets `staging`.
+
+### Confirmed branch policies (December 5, 2026)
+
+Both live branches have automatic, required PR Validation, which expires when code changes. Minimum reviewer count, linked work items, comment resolution, merge-type restrictions and automatic Copilot review are disabled. No additional status checks or automatically included reviewers are configured. Required validation normally prevents direct pushes; bypass permissions have not been inspected. Non-author approval, issue links, resolution of review feedback and squash merging for feature PRs remain team conventions rather than enforced branch policies. Any policy changes require maintainer coordination.
+
+### Rebasing vs. merging
+
+Rebase onto staging before opening a PR or while the branch is solely yours. If a previously pushed personal branch must be rewritten, use `git push --force-with-lease`, never plain `--force`. Once active review begins, prefer merging staging into the feature branch to preserve review history. Never rewrite shared live branches.
 
 ## Issues & Planning
 
-Use GitHub Issues for individual tasks and GitHub Projects to track sprint progress. Each issue should have a clear title, short description, acceptance criteria, an assignee, and a sprint or milestone. **Proposed labels:** `feature`, `bug`, `documentation`, `testing`, and `blocked`. Review priorities, estimate or size tasks, and assign owners at sprint planning meetings. Break large tasks into pieces that can be completed and reviewed within a sprint. Link PRs to their issues.
-
-**TBD:** Final issue template, estimation method, and triage rotation. **Owner:** Project Manager, Mark Wenbourne
+Use Azure Boards for sprint tracking (still waiting for authentication). Use Azure Repos for source changes and PRs. Each issue has a title, description, acceptance criteria, owner and sprint. Link the issue URL in the Azure PR and the PR URL in the issue; do not assume cross-platform automatic closure. Record blockers, split large work and review priorities during sprint planning. Suggested labels: feature, bug, documentation, testing, blocked.
 
 ## Commit Messages
 
-Use Conventional Commits: `type: short description`. Examples:
+Follow [Conventional Commits](https://www.conventionalcommits.org/): `type(scope): message` (scope optional), imperative mood and lowercase after the colon. Keep commits focused and meaningful; avoid confidential data in messages.
 
 ```text
-feat: add container status model
-fix: correct waste category validation
+feat(tickets): add radiological request display
+fix(database): handle null container quantity
 docs: clarify local setup instructions
-test: cover label generation rules
+test: cover request category rendering
 ```
 
-Use descriptive, focused commits. Reference the relevant issue in the PR description (for example, `Closes #23`), or in a commit message when helpful. Do not include confidential data in commit messages.
+## Common Commands
+Run these from the directory shown (`Client/` and `Server/` are each their own npm package).
+
+| Task | Directory | Command |
+|---|---|---|
+| Start local SQL Server | repo root | `docker compose up -d` |
+| Install server deps | `Server/` | `npm install` |
+| Create DB + run migrations + seed | `Server/` | `npm run db:setup` |
+| Run server (dev, auto-reload) | `Server/` | `npm run dev` |
+| Run server migrations only | `Server/` | `npm run db:migrate` |
+| Roll back last migration | `Server/` | `npm run db:migrate:rollback` |
+| Re-run seed data | `Server/` | `npm run db:seed` |
+| Install client deps | `Client/` | `npm install` |
+| Run client (dev server) | `Client/` | `npm start` |
+| Build client for production | `Client/` | `npm run build` |
+| Run client tests | `Client/` | `npm test` |
+| Lint (either directory) | `Client/` or `Server/` | `npm run lint` |
+| Lint and auto-fix what's fixable | `Client/` or `Server/` | `npm run lint:fix` |
+| Check formatting | `Client/` or `Server/` | `npm run format:check` |
+| Auto-format | `Client/` or `Server/` | `npm run format` |
 
 ## Code Style, Linting & Formatting
+Formatter: Prettier. Linter: ESLint.
 
-Use the language-appropriate formatter and linter selected after the stack is confirmed. Keep changes readable, consistent with the existing Hazard Track codebase, and limited to the issue's scope. Review generated files before committing them.
+ESLint config lives separately in `Client/eslint.config.mts` and `Server/eslint.config.mjs` since the two packages need different rules (React/TS vs. Node). Prettier's config (`.prettierrc.json`) is shared from the repo root and applies to both.
 
-**Not configured:** No formatter, linter, configuration path, or executable check/fix command has been confirmed. When selected, document the exact commands here and in `README.md`, along with configuration file locations. **Owner:** Quality Owner, Noah Gregie
+`npm run lint` and `npm run format:check` (see Common Commands above) should be run before committing, with anything they report fixed. `npm run lint:fix` and `npm run format` auto-apply what's safe to auto-apply.
 
 ## Testing
 
-Add or update tests whenever a change introduces or modifies behavior. Planned test categories include unit tests for validation and business rules, integration tests for system interactions, and manual acceptance checks for workflows that cannot yet be automated. Use synthetic data rather than confidential waste, personnel, or partner records. Record manual test steps and results in the PR when automation is unavailable.
+Authors and reviewers manually verify changed behavior. Add or update meaningful automated tests for new or changed behavior; include regression coverage where practical. Use synthetic data and document test commands, results and limitations in the PR. Run client tests from `Client/` with `npm test`; for a non-interactive run use `npm test -- --watchAll=false`. Do not claim full-suite success based on targeted tests.
 
-**Not configured:** Test framework, local test command, test-data setup, and coverage threshold are TBD. Until a test suite exists, the PR must explicitly state what was checked manually and what remains unverified; manual checks are not a substitute for future automated gates. **Owner:** Quality Owner, Noah Gregie **Coverage threshold:** TBD by team and mentor; do not claim a threshold is enforced before it is configured.
-
+At Sprint 4 close, four radiological request test suites (41 tests) passed locally. A separate `App.test.tsx` React Router module-resolution failure was reported in the full suite. Recheck this failure and resolve it before establishing a required full-suite CI gate. No coverage threshold has been agreed. Local AiM lookups and sign-in depend on authorized external access (see README).
 
 ## Definition of Done
 
-A contribution is considered **Done** only when its acceptance criteria have been met, the required reviews and checks are complete, and the team has accepted the work. These requirements apply to code, tests, documentation, and other project deliverables where applicable.
+A contribution is Done when its acceptance criteria are met, applicable checks and reviews are complete, and the team accepts it. For deployed features, verify staging after merge.
 
-Some automated checks have not yet been implemented because the development stack is still being determined. Until those checks are available, manual verification must be documented in the pull request (PR).
+| Check | Acceptance condition | Current enforcement / evidence |
+|---|---|---|
+| Issue acceptance | Linked issue criteria satisfied | Issue and PR review |
+| Review | At least one non-author teammate approves | Team rule and inherited PR template; minimum reviewer policy disabled |
+| Automated testing | Relevant tests pass; regression evidence recorded | Local tests available; CI execution gap open |
+| Manual verification | Author and reviewer verify relevant workflows | PR evidence; document limitations |
+| Style | Applicable ESLint and Prettier checks pass | Existing validation jobs |
+| Security | No secrets or sensitive data; applicable security review complete | Manual review; automated scanner status unverified |
+| Documentation | Affected living docs and API/setup references updated | PR review |
+| CI | All configured required checks pass | Required automatic PR Validation on both live branches |
+| Deployment | Deployed changes verified on staging | Deployment run and smoke-test evidence |
 
-### Required Checks
-
-| Check | Acceptance Condition | Enforcement / Current Status | Target | Owner |
-|---|---|---|---|---|
-| Issue Acceptance | The contribution meets the acceptance criteria defined in its linked GitHub Issue. | GitHub Issues and PR checklist; manual verification currently required. | Sprint 2 | Mark Wenbourne — Project Manager |
-| Code Review | At least one teammate other than the author reviews and approves the PR. | GitHub PR approval; branch protection not yet configured. | Sprint 3 | Noah Gregie — Quality Owner |
-| Automated Testing | Relevant automated tests pass. At least one meaningful test must be included in the initial CI workflow, even if the inherited application remains unavailable. | GitHub Actions test job; not yet configured. Manual verification is required until automation is available but does not replace checkpoint CI evidence. | Repo Checkpoint 1 | Noah Gregie — Quality Owner |
-| Code Style and Linting | Code follows the selected formatting and linting standards. | GitHub Actions lint job or pre-commit hook; not yet configured. | Sprint 4 | Noah Gregie — Quality Owner |
-| Security Checks | No credentials or confidential information are committed, and applicable security checks pass. | Manual review initially; automated secret and dependency scanning planned. | Sprint 4 | Noah Gregie — Quality Owner |
-| Documentation | Relevant project documentation is updated to reflect changes. | PR checklist and reviewer verification. | Sprint 3 | Eduardo Juchem Balzan — Deployment and Documentation Owner |
-| CI Status | All required automated jobs pass before merging. A passing CI run must be available for the Repo Checkpoint 1 submission commit. | GitHub Actions and required status checks; not yet configured. | Repo Checkpoint 1 | Noah Gregie — Quality Owner |
-
-### Enforcement and Implementation
-
-The Quality Owner is responsible for maintaining the Definition of Done and coordinating the implementation of quality checks.
-
-- **Sprint 2:** Establish issue acceptance requirements and document how contributions are reviewed and accepted.
-- **Repo Checkpoint 1:** Establish an initial automated CI workflow that runs on pull requests and includes at least one meaningful automated test. Obtain a passing run associated with the submitted commit.
-- **Sprint 3:** Configure pull request review requirements, establish branch protection where repository permissions allow, and finalize documentation review expectations.
-- **Sprint 4:** Expand automated testing, implement linting and applicable security scanning, and strengthen required GitHub Actions status checks.
-
-The inherited application codebase remains unavailable, so the team has not yet confirmed its build or test framework.
-
-The initial CI workflow may use a minimal scaffold if that approach satisfies the checkpoint requirements. The team will confirm any unresolved expectations with course instructors.
-
-These targets are proposed until approved by the team. Any changes to the schedule must be recorded in GitHub Issues/Projects.
-
-Each unfinished check must have a corresponding GitHub Issue assigned to a named team member, with its target and acceptance criteria recorded.
-
-The Project Manager tracks progress on these issues, while the Quality Owner coordinates technical implementation. The AI Coordinator maintains confidentiality requirements and advises on security-related restrictions.
-
-These sprint targets are proposed and must be confirmed by the team before submission. Changes to approved targets must be recorded in GitHub Issues/Projects.
-
-Each unfinished check must have a corresponding GitHub Issue assigned to a named team member, with its target sprint and acceptance criteria recorded.
-
-The Project Manager tracks progress on these issues, while the Quality Owner coordinates technical implementation. The AI Coordinator maintains confidentiality requirements and advises on security-related restrictions.
-
-### Requirements Before Merging
-
-Before merging a pull request, the following conditions must be satisfied:
-
-1. The PR is linked to a GitHub Issue with clearly defined acceptance criteria.
-2. The changes satisfy the issue's acceptance criteria.
-3. At least one teammate other than the author has reviewed and approved the PR.
-4. Relevant automated tests have passed, or manual testing evidence is documented when automated tests are unavailable.
-5. Applicable formatting, linting, and security checks have been completed, with unavailable automated checks clearly identified.
-6. Documentation has been updated where necessary.
-7. All configured and required CI checks have passed.
-8. No unresolved critical defects, security concerns, or confidentiality violations remain.
-
-Until automated checks are implemented, contributors must identify which checks were performed manually and which could not be completed. Unavailable checks must never be reported as passing.
-
-Once the planned CI gates are implemented, all required automated checks must pass before merging. Exceptions must be documented and approved through the team's established decision process.
-
-### Repo Checkpoint 1 Quality Gate
-
-Repo Checkpoint 1 requires evidence of a passing CI run
-associated with the submitted commit.
-
-The initial workflow must run on pull requests and include
-at least one meaningful automated test.
-
-The inherited Hazard Track codebase remains unavailable,
-so the team has not yet verified the application's build,
-test framework, or dependencies.
-
-If an appropriate scaffold can be established without
-making unsupported assumptions about the inherited
-application, the team will use it to provide initial
-automated test evidence.
-
-**Current Status:** Not implemented.
-
-**Owner:** Noah Gregie, Quality Owner.
-
-**Target:** Repo Checkpoint 1, subject to instructor guidance
-regarding the inherited-codebase access issue.
-
-Once implemented, the team will document:
-- The workflow filename.
-- The automated test name and location.
-- The command used to run the test.
-- A link to a successful GitHub Actions run.
-- The commit associated with the successful run.
-
-Manual verification remains necessary where appropriate,
-but it does not replace required automated CI evidence.
-
-### Shared Responsibility
-
-Although the Quality Owner maintains the Definition of Done, all four team members are responsible for following it.
-
-Contributors must verify their work before requesting review, and reviewers must confirm that applicable requirements have been satisfied.
-
-The Definition of Done will be reviewed during sprint retrospectives and updated as the project develops, testing tools are introduced, and additional requirements are confirmed with the project mentor.
+Do not merge with failed required checks, missing approval, or unresolved critical defects. Document unavailable checks and escalate blockers; manual testing does not substitute for checkpoint-required automated CI. The Quality Owner coordinates outstanding quality work, with named issues and target dates tracked by the Project Manager. Review the DoD during retrospectives.
 
 ## Contribution Norm
 
-**Minimum expectation:** Every one of the four student contributors completes **at least one accepted piece of work per sprint**. Work should be sized so each member has a realistic opportunity to meet this expectation. Pairing is encouraged, but each person's contribution must be identifiable.
+Every student completes at least one accepted piece of work per sprint. Pairing is encouraged, but individual contributions must be identifiable. Use your own account for code PRs.
 
-| Work type | Where evidence lives | What counts as accepted |
-| --- | --- | --- |
-| Code, tests, configuration | GitHub repository, linked issue, and PR | Reviewed and merged PR meeting applicable Definition of Done checks |
-| Documentation or design | Repository documentation and linked GitHub Issue | Reviewed and merged documentation, or an approved linked design deliverable |
-| Research, planning, partner coordination | GitHub Issue/Projects with meeting notes or approved artifact; partner system only if authorized | Issue has a concrete deliverable and acceptance confirmation from the team or mentor |
+| Work type | Evidence | Acceptance |
+|---|---|---|
+| Code, tests, configuration | Azure PR and linked issue | Reviewed, merged PR meeting applicable DoD |
+| Documentation/design | Azure PR for repository docs; linked approved design artifact otherwise | Reviewed and merged or explicitly accepted |
+| Research, planning, coordination | Linked issue and approved artifact in authorized storage | Concrete deliverable accepted by team or mentor |
 
-At sprint planning, assign each person at least one achievable issue. Review progress and blockers in meetings and by email; re-scope or pair on tasks when necessary. **Proposed review turnaround:** Aim for an initial response within two working days, subject to course schedules. At sprint end, record accepted work and evidence links in GitHub Projects and the required course sprint notes. Activity alone (for example, attending meetings or opening an unfinished PR) does not automatically count as accepted work. **TBD:** Confirm whether the mentor has additional acceptance requirements.
-
-**Owner:** Project Manager, Mark Wenbourne
+Assign achievable work at planning, review blockers during meetings and record accepted contributions and evidence links in sprint notes. Attendance or unfinished PRs alone do not count. Aim for initial review within two working days (proposed target, subject to team confirmation).
 
 ## Pull Requests & Reviews
 
-Keep PRs focused on one issue. Include a summary, linked issue, testing evidence, documentation changes, screenshots when useful, and any risks or follow-up work. Request review from at least one teammate who did not author the change. Reviewers check correctness, readability, test evidence, documentation, and security. Address comments before merging. Large changes should be split where practical; no numeric PR size limit is set yet. Do not merge while required checks fail or required approval is missing once protection is enabled.
+Follow `.azuredevops/pull_request_template.md`: create and push a feature branch, open a staging PR, obtain at least one review, pass validation, merge and verify deployed staging behavior. Include summary, issue link, acceptance criteria, test evidence, documentation impact, risks and useful screenshots with sensitive information removed. Keep PRs focused; split large changes where practical. Reviewers check correctness, readability, tests, security and documentation, manually test applicable behavior, and leave a comment confirming results or requesting changes. Authors address feedback and notify reviewers when ready for re-review. Preserve the review and CI history.
 
-**TBD:** PR template, required reviewer count, numeric size limit, and GitHub protection rules. **Owner:** Quality Owner, Noah Gregie
+### Safety gates for hard-to-reverse changes
+
+For schema/migrations, authentication/authorization, deployment configuration, external integrations and destructive data operations, document the impact, alternatives, validation and recovery plan before merging. Obtain non-author review and maintainer approval where infrastructure, permissions or data are affected. Use a disposable local database for migration tests and staging for authorized integration checks. Never edit applied migrations; use new migrations and follow [database guidance](Server/docs/database.md). Do not run seeds on deployed databases. Coordinate constraint changes with the maintainer to prevent schema drift. Do not expose credentials or real waste records in test evidence.
 
 ## CI/CD
 
-### Current Status
+CI/CD runs though Azure Pipelines. `azure-pipelines-validate.yml` defines server/client lint and format checks, client build, and migration/seed dry-run against a disposable SQL Server database. The supplied YAML uses Node 22.x. Required automatic Build validation is confirmed for main and staging; retain actual run results as evidence. All configured required checks must pass before merge.
 
-No CI/CD pipeline has been configured.
+`azure-pipelines-staging.yml` and `azure-pipelines.yml` handle staging and production deployment respectively using `templates/deploy-stage.yml`.
 
-The inherited Hazard Track codebase remains unavailable,
-so the team has not yet verified the application's build
-commands, test framework, or dependency requirements.
+### Open checkpoint quality gate
 
-### Initial Continuous Integration
-
-The team intends to establish an initial GitHub Actions
-workflow for Repo Checkpoint 1.
-
-The workflow must:
-- Run automatically on pull requests.
-- Execute at least one meaningful automated test.
-- Report whether the test passes or fails.
-- Produce a GitHub Actions run that can be linked as
-  evidence for the checkpoint submission.
-
-If the inherited application remains unavailable, the
-team may establish a minimal testable scaffold, subject
-to course instructor guidance.
-
-The initial scaffold will not be represented as the
-existing Hazard Track application.
-
-### Future CI Improvements
-
-After the inherited codebase is reviewed, the team will
-expand CI to include applicable checks such as:
-
-- Building the existing application.
-- Running unit and integration tests.
-- Running formatting and linting checks.
-- Performing applicable dependency and security checks.
-
-The exact commands, tools, and required jobs will be
-documented once verified.
-
-### Branch Protection and Required Checks
-
-The team intends to configure branch protection and
-required status checks for the default branch.
-
-These protections have not yet been verified as enabled.
-
-Once configured, required CI jobs must pass before a
-pull request can be merged.
-
-### Ownership
-
-**Owner:** Noah Gregie, Quality Owner.
-
-The Quality Owner is responsible for coordinating CI
-implementation and maintaining the workflow.
-
-All team members are responsible for addressing test
-failures introduced by their contributions.
-
-### Evidence and Documentation
-
-Once CI is implemented, this section and `README.md`
-will document:
-
-- GitHub Actions workflow filename.
-- Commands used to run automated checks.
-- Test locations and expected behavior.
-- How to inspect results in GitHub.
-- Links to relevant workflow runs.
-
-Until CI is operational, it must be reported as
-not configured. Manual testing or a planned workflow
-must not be described as passing automated CI.
+The inspected validation YAML has no explicit Jest test execution. Add a non-interactive client test job or step after fixing the known full-suite failure, and verify it runs on every PR. Confirm a meaningful test fails when its covered behavior is broken: use an isolated branch/PR, capture a failed CI run, restore the change and verify green; never merge the intentional defect. Retain PR, CI run and commit links for checkpoint evidence. Verify a passing run associated with the submitted commit. Owner: Quality Owner (Noah Gregie), coordinating with the team; target: Repo Checkpoint 2, pending confirmation. Automated security scanning and branch-policy bypass permissions remain unverified.
 
 ## Security & Secrets
 
-Never commit API keys, passwords, access tokens, real sensitive records, or other confidential partner information. Store secrets only through an approved local secret mechanism or repository/hosting secret manager, and provide placeholder configuration examples. Report suspected vulnerabilities or exposed credentials privately to the mentor and repository administrator by email; do not publish exploit details in a public issue. Rotate exposed credentials promptly through authorized owners. Review dependencies before adding them and apply security updates after compatibility testing.
-
-**TBD:** Approved security scanner, dependency update cadence, vulnerability response contact, data classification rules, and access boundaries. **Owner:** Mentor and AI Coordinator (Addison Howard). **Target:** First implementation sprint after stack confirmation. Do not upload partner data or internal system details to unapproved AI services.
+Never hard-code secrets, commit `.env` files, tokens, credentials or confidential records. Use documented `.env.example` placeholders and authorized server-side configuration. Client configuration must not contain secrets. Use synthetic test data. Review new dependencies and address vulnerabilities with compatibility testing. Report vulnerabilities privately to a maintainer with severity, cause and suggested remediation when known. Do not upload partner data, internal records or secrets to unapproved AI tools. Follow [AGENTS.md](AGENTS.md) and human-review AI-generated changes. Automated scanner and dependency review cadence are not yet confirmed.
 
 ## Documentation Expectations
 
-The repository maintains the following living documents:
+Maintain these living documents:
 
-- `README.md` — Project overview, prerequisites, setup, and verified run/test instructions.
-- `CONTRIBUTING.md` — Contribution workflow, review requirements, and Definition of Done.
-- `AGENTS.md` — Project context and instructions for AI-assisted development.
-- `docs/requirements.md` — Functional and non-functional requirements, acceptance criteria, constraints, and success metrics.
-- `docs/design.md` — Architecture, interfaces, data model, deployment considerations, and deferred technical decisions.
-- `docs/risks.md` — Risks, blockers, mitigations, and dependencies.
+- [README.md](README.md): setup, run and test instructions.
+- [CONTRIBUTING.md](CONTRIBUTING.md): workflow and DoD.
+- [AGENTS.md](AGENTS.md): AI-assisted development context.
+- [Requirements](docs/requirements.md): scope and acceptance criteria.
+- [Design](docs/design.md): actual architecture and deferred decisions.
+- [Risks](docs/risks.md): ranked risks, owners and external dependencies.
 
-Update the relevant documentation whenever changes affect
-setup procedures, requirements, interfaces, architecture,
-testing, or deployment.
+Keep `Server/docs/` current for API endpoints, environment variables and migrations; document request parameters and response bodies in `Server/docs/endpoints.md`. Comment non-obvious code appropriately. Update affected docs in the same PR or explain why no update is necessary. Distinguish implemented behavior from proposals. Team-only records belong in authorized team storage, not the product repository. No CHANGELOG is currently established by the inherited guide.
 
-Documentation must reflect the actual state of the
-repository. Proposed features and processes must be clearly
-distinguished from implemented functionality.
+## Release Process & Rollback
 
-Pull requests should link relevant documentation updates
-or explain why none are needed.
+The project is early in development, and the current focus is not on creating versions of the application for an actual release. This section will be updated later to describe how versioning should be done, including tagging, packaging/publishing steps, and the process for rolling back in the case of severe bugs.
 
-**Owner:** Deployment and Documentation Owner, Eduardo Juchem Balzan.
+## Support & Ownership
 
-## Release Process
+Use team email and Microsoft Teams meetings for questions and blockers. Link technical decisions to issues. Contact the partner for requirements and the maintainer for access, deployment and integration decisions.
 
-**Not finalized:** The team has not approved a versioning, packaging, deployment, or rollback procedure. **Proposed:** Use version tags and release notes after a mentor-approved release process is established. Before release, verify the Definition of Done, record known limitations, obtain required partner approval, and document how to restore the previous known-good version. Do not deploy to partner systems without authorization.
+| Role | Owner |
+|---|---|
+| Project Manager | Mark Wenbourne |
+| Quality Owner | Noah Gregie |
+| Deployment and Documentation Owner | Eduardo Juchem Balzan |
+| AI Coordinator | Addison Howard |
 
-**TBD:** Version scheme, release approver, release cadence, deployment environment, rollback procedure, and any integration-specific controls. **Owner:** Team and mentor; decide before the first planned release.
-
-## Support & Contact
-
-Use team email and scheduled meetings (Microsoft Teams) for questions, blockers, and review coordination. Link technical questions to the relevant GitHub Issue so decisions are documented. Contact the project mentor for requirements, access, and integration decisions. **Proposed:** Acknowledge routine team questions within two working days; raise urgent blockers as soon as practical. **TBD:** Maintainer email or group address, mentor contact route, meeting schedule, and final response-time expectations.
-
-**Owner:** Project Manager, Mark Wenbourne
-
----
-
-**Next planning actions:** Confirm the stack with the mentor; approve or revise the proposed branch/PR workflow; assign named owners and sprint numbers to missing Definition of Done gates; add verified local setup, lint, and test commands as the codebase develops.
+All contributors share responsibility for quality and confidentiality. Escalate urgent blockers promptly.
