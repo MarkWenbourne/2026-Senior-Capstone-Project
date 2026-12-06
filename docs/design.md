@@ -1,4 +1,4 @@
-# HazardTrack — Technical Design
+    # HazardTrack — Technical Design
 
 **Project:** Radioactive Waste, Container Tracking, and Cost Analysis Expansion  
 **Baseline:** End of Sprint 4, December 2026  
@@ -243,6 +243,8 @@ For a faulty application change, stop further promotion, identify the last known
 | PR validation and staging deployment | Reported passed |
 
 The client uses Jest through `react-scripts` and React Testing Library. An unrelated `App.test.tsx` React Router module-resolution failure was observed in the full local suite; do not claim the full suite is green. The supplied PR Validation YAML runs server/client lint and formatting, client build and fresh database migration/seed checks, but contains no explicit Jest test command. The supplied server test script is a placeholder. Verify the current pipeline, add or repair a meaningful automated test gate as needed, and capture passing and deliberately failing CI evidence. See [contributing guide](../CONTRIBUTING.md) for review and merge requirements.
+
+[PR #475](https://dev.azure.com/osu-dfa/HazardTrack/_git/HazardTrack/pullrequest/475): [Build 639](https://dev.azure.com/osu-dfa/HazardTrack/_build/results?buildId=639&view=results) passed 44 tests; [Build 640](https://dev.azure.com/osu-dfa/HazardTrack/_build/results?buildId=640&view=results) failed the sign-in click test as intended (43 passed, 1 failed); [Build 641](https://dev.azure.com/osu-dfa/HazardTrack/_build/results?buildId=641&view=results) restored 44 passing tests; [Build 642](https://dev.azure.com/osu-dfa/HazardTrack/_build/results?buildId=642&view=results) deployed staging successfully. Staging squash commit: `dd083f61d9dd86549e78d02b3412dfb0e415d0e9`. Experiment commits: implementation `6b2687ecff140b617fe90886f5596dda8dbfce0d`; intentional regression `71f7ae398dbbdb55713744978e983dd470fd1a30`; revert `0d93b775d9d38514595a7c31ea635f79410cdd9f`. Peer review was not recorded for this PR.
 
 Request display implementation evidence: [PR 466](https://dev.azure.com/osu-dfa/HazardTrack/_git/HazardTrack/pullrequest/466). This PR was subsequently reverted and restored; link the final restoration PR and actual deployment run when available. A PR validation result alone is not evidence that Jest ran or that the final named commit passed CI.
 
