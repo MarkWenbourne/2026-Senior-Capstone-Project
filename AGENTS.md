@@ -33,6 +33,7 @@ Inspect the current source, package scripts, and pipeline configuration before c
 
 - Follow `CONTRIBUTING.md` and the package scripts for relevant automated tests, manual regression checks, lint, formatting, and builds. Run database checks against a disposable local database where appropriate.
 - Add or update tests for changed behavior. Do not weaken assertions or disable checks merely to obtain a passing result.
+- Required PR Validation includes the full client Jest suite via `TestClient`. Run `npm.cmd test -- --watchAll=false --runInBand` from Client on Windows PowerShell (`npm` on Ubuntu). See CONTRIBUTING for evidence and review requirements.
 - Report commands actually run, outcomes, and any skipped, failed, or blocked checks. Do not equate passing PR Validation with passing automated tests unless the pipeline actually executed those tests.
 - Update the relevant living documents and server API/database guides when behavior, interfaces, setup, or design changes. Distinguish proposed, implemented, and verified functionality.
 
