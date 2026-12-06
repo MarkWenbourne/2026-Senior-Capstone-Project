@@ -83,7 +83,7 @@ Users shall see their radiological requests in My Requests. Technicians shall se
 
 **Acceptance criteria:** Category, waste type, pickup and replacement container details and quantities display correctly; completed and rejected requests appear in Closed Requests with the correct status and rejection reason where applicable. Existing Chemical, Biological and Universal displays continue to work.
 
-**Verification:** 41 passing local Jest tests across RequestDetails, RequestTab, MyRequestsPage and TechnicianRequestsPage; manual staging checks for creation, display, completion, rejection and regression. [PR #466](https://dev.azure.com/osu-dfa/HazardTrack/_git/HazardTrack/pullrequest/466) records the display implementation; confirm the final restored merge and CI links before submission. Full suite success is not claimed (an unrelated App.test.tsx router compatibility failure was observed locally).
+**Verification:** 41 passing local Jest tests across RequestDetails, RequestTab, MyRequestsPage and TechnicianRequestsPage; manual staging checks for creation, display, completion, rejection and regression. [PR #466](https://dev.azure.com/osu-dfa/HazardTrack/_git/HazardTrack/pullrequest/466) records the display implementation; confirm the final restored merge and CI links before submission. The full client suite subsequently passed 44 tests in PR #475, including the original 41 request tests.
 
 #### FR-03: Generate Radioactive Waste Labels
 
@@ -401,7 +401,7 @@ The expansion shall include documented setup procedures and automated checks for
 - A team member following the documented clean-clone setup can run the supported build and test commands successfully.
 - All required automated checks pass before a change is considered ready for integration.
 
-**Verification:** Clean-clone setup exercise and CI results.
+**Verification:** [PR #475](https://dev.azure.com/osu-dfa/HazardTrack/_git/HazardTrack/pullrequest/475): [Build 639](https://dev.azure.com/osu-dfa/HazardTrack/_build/results?buildId=639&view=results) passed 44 tests; [Build 640](https://dev.azure.com/osu-dfa/HazardTrack/_build/results?buildId=640&view=results) failed the sign-in click test as intended (43 passed, 1 failed); [Build 641](https://dev.azure.com/osu-dfa/HazardTrack/_build/results?buildId=641&view=results) restored 44 passing tests; [Build 642](https://dev.azure.com/osu-dfa/HazardTrack/_build/results?buildId=642&view=results) deployed staging successfully. Staging squash commit: `dd083f61d9dd86549e78d02b3412dfb0e415d0e9`. Clean-clone setup and final checkpoint commit verification remain pending. Peer review was not recorded for PR #475; see R-13 in the risk register.
 
 ### NFR-07: Reliability of Container Updates
 
@@ -533,11 +533,9 @@ The following process will be used as the project progresses:
 5. Update this document in the same pull request as changes that alter documented behavior.
 6. Keep unresolved requirements and acceptance criteria visible until they are implemented and verified.
 
-The GitHub Project Board currently tracks work assignments, progress, and implementation order. This document will remain the version-controlled record of product requirements.
-
 ## 10. Current Project Status
 
-At Sprint 4 closeout, the inherited application is accessible and the radiological pickup request slice is deployed to [staging](https://hazardtrack-staging.facilities.oregonstate.edu/). Manual staging verification covered request creation, user and technician displays, completion, rejection and existing waste categories. The request display changes passed 41 targeted local tests, lint, formatting and production build checks. Azure PR validation and staging deployment succeeded; whether the current validation pipeline executes Jest tests must be checked before claiming CI test coverage. The supplied validation configuration does not show an npm test command.
+At Sprint 4 closeout, the inherited application is accessible and the radiological pickup request slice is deployed to [staging](https://hazardtrack-staging.facilities.oregonstate.edu/). Manual staging verification covered request creation, user and technician displays, completion, rejection and existing waste categories. The request display changes passed 41 targeted local tests, lint, formatting and production build checks. Azure PR validation and staging deployment succeeded. PR #475 subsequently added the required client test job and demonstrated pass–fail–pass regression detection (see NFR-06).
 
 Radiological label creation, label editing and history, templates, technician acceptance, and expanded container tracking remain planned. Inventory integration, routing, decay-in-storage and regulatory retention details require further partner clarification. Cost tracking and forecasting are stretch goals. Proposed success metrics and non-functional targets have not yet been measured against their full acceptance datasets.
 
