@@ -1,58 +1,51 @@
 # AGENTS.md
 
-Context and rules for AI tools used on this project.
-Owner: Addison Howard
-Last reviewed: 11/01/2026
+Context and rules for AI tools used on HazardTrack.
 
+Owner: Addison Howard (AI Coordinator)  
+Revision: 2026-12-05
 
-## Project Context
+## Project context
 
-This CS 46X capstone project extends Hazard Track, a web application used by Oregon State University Environmental Health and Safety (EH&S). The partner is Peter Schoonover. 
+This CS 46X capstone extends HazardTrack, an inherited web application for Oregon State University Environmental Health and Safety (EH&S). The project partner is Peter Schoonover. Consult the requirements for current scope, acceptance criteria, and implementation status; cost analysis is stretch scope. Do not assume that planned radiological labels, container tracking, inventory integration, or regulatory automation already exist.
 
-The planned work includes:
-- Radioactive-waste pickup requests: isotope, activity, form, container type, and shielding details; label generation; on-campus and remote-site routing; Radiation Safety inventory and decay-in-storage rules.
-- Container tracking: unique QR/barcode IDs, lifecycle tracking from issuance through shipment, an EH&S status dashboard, and chain-of-custody history for hazardous and radioactive waste.
-- Cost tracking and analysis: vendor disposal costs, internal labor and time modeling, trend analysis, forecasting, and exportable reports.
+## Read before making changes
 
+- [README.md](README.md): setup, prerequisites, environment limitations, and development commands.
+- [CONTRIBUTING.md](CONTRIBUTING.md): branching, reviews, Definition of Done, verification, and release safeguards.
+- [Requirements](docs/requirements.md): scope, acceptance criteria, constraints, and open questions.
+- [Design](docs/design.md): architecture, interfaces, data model, and deferred decisions.
+- [Risks](docs/risks.md): risks, blockers, owners, and external dependencies.
+- [Database guide](Server/docs/database.md) and [API endpoints](Server/docs/endpoints.md): implementation-specific contracts and migration guidance.
 
-## Repository Guidance
+Inspect the current source, package scripts, and pipeline configuration before changing code. Flag conflicts between documentation and implementation rather than silently resolving them or inventing requirements.
 
-- The inherited Hazard Track codebase has not yet been made available to the team. Do not assume the existing application's architecture, technology stack, APIs, database schema, or development commands.
-- `README.md` provides the project overview and verified setup instructions.
-- `CONTRIBUTING.md` defines the contribution workflow, review requirements, and Definition of Done.
-- `docs/requirements.md` defines functional requirements, non-functional requirements, acceptance criteria, and constraints.
-- `docs/design.md` describes the proposed architecture, interfaces, data relationships, and deferred technical decisions.
-- `docs/risks.md` tracks project risks, blockers, mitigations, and dependencies.
-- Keep changes limited to the assigned task and flag new dependencies or architectural decisions for team review.
-- Update relevant documentation when changing requirements, interfaces, workflows, or implementation decisions.
-- Report only test and build results that were actually obtained. Clearly identify checks that were not run or are unavailable.
-- Never describe planned functionality, tests, CI workflows, or deployment processes as implemented until they exist and have been verified.
+## Repository and workflow
 
+- `Client/`: React/TypeScript application. `Server/`: Express API, SQL Server runtime queries through `mssql`, and Knex migrations/seeds. Each is a separate npm package.
+- Azure DevOps hosts the source and pipelines. Branch from `staging` and submit changes through a reviewed PR to `staging`; follow the contribution guide and `.azuredevops/pull_request_template.md`.
+- Both `staging` and `main` trigger live deployments; `main` is the production/default branch. Do not push directly to either branch, bypass review or validation, or initiate a production release without authorization.
+- Keep changes scoped to the assigned task, preserve unrelated work, and follow existing conventions. Escalate new dependencies, schema changes, authentication/authorization changes, deployment changes, and other hard-to-reverse decisions for human review.
+- Do not edit previously applied migrations. Use a new migration for schema changes and required deployed lookup data; deployments do not run seeds. Do not assume local and deployed schemas are identical.
+- Never use production data or credentials for local tests. Do not bypass authentication or authorization to make a workflow pass. Obtain maintainer assistance for unavailable external services or permissions.
 
-## AI Use and Confidentiality
+## Verification and documentation
 
-- Only public information, synthetic examples, and material the team and partner have approved may be submitted to external AI services.
+- Follow `CONTRIBUTING.md` and the package scripts for relevant automated tests, manual regression checks, lint, formatting, and builds. Run database checks against a disposable local database where appropriate.
+- Add or update tests for changed behavior. Do not weaken assertions or disable checks merely to obtain a passing result.
+- Report commands actually run, outcomes, and any skipped, failed, or blocked checks. Do not equate passing PR Validation with passing automated tests unless the pipeline actually executed those tests.
+- Update the relevant living documents and server API/database guides when behavior, interfaces, setup, or design changes. Distinguish proposed, implemented, and verified functionality.
+
+## AI use and confidentiality
+
+- Only public information, synthetic examples, and material approved by the team and partner may be submitted to external AI services. Repository access alone does not authorize sharing its contents with external tools.
 - Real EH&S records, isotope inventories, researcher or lab details, vendor rates, partner documents, and meeting notes are excluded unless the specific tool has been approved for that material.
 - Tests, fixtures, screenshots, and demonstrations use synthetic data only.
-- Credentials, API tokens, SSH keys, and passwords must never appear in prompts, generated files, commits, or logs.
-- This section reflects Section 6 of the Team Charter. If the two differ, the charter governs and this file will be corrected.
+- Credentials, API tokens, SSH keys, and passwords must never appear in prompts, generated files, commits, or logs. Use approved environment configuration and secret storage; redact sensitive output.
+- These rules reflect Section 6 of the Team Charter. If they differ, the charter governs; notify the AI Coordinator so this file can be corrected.
 
+## Human review
 
-## Human Review
+The teammate submitting AI-assisted work is responsible for understanding and explaining it. Human review and the Definition of Done apply to AI-assisted changes just as to other contributions. Passing tests alone do not establish the correctness of compliance logic, decay calculations, or cost figures; obtain independent human verification and partner clarification where necessary. Do not invent regulatory rules or make claims of regulatory compliance without evidence.
 
-- The teammate submitting AI-assisted work is responsible for understanding it and explaining it during review.
-- Tests, review, and merge requirements are defined in `CONTRIBUTING.md`.
-- Passing tests do not establish that compliance logic, decay calculations, or cost figures are correct. A teammate must verify these independently.
-
-
-## Planned Updates
-
-| Missing guidance | Owner | Update trigger |
-| --- | --- | --- |
-| Stack, setup steps, and instructions for running the application | Addison Howard | After the team's initial codebase review |
-| Test, lint, and CI commands | Noah Gregie | Once CI and tests are configured |
-| Repository layout and data model | Addison Howard | After the team's initial codebase review |
-| EH&S rules for decay-in-storage and routing | Addison Howard | Once the partner confirms them |
-| Approved AI tools and the partner data each may receive | Addison Howard | Before any partner data is used with AI tools |
-
-Planned features and commands are not to be described as implemented until they exist in the repository.
+The AI Coordinator maintains this file as the workflow or approved AI-use boundaries change. Consult the coordinator before using any tool with material whose approval status is unclear.
